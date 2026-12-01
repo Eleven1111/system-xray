@@ -28,7 +28,9 @@ from agent.store.db import (
 )
 
 _EXEC_HEADING_RE = re.compile(r'^(执行摘要|决策摘要|核心摘要|executive\s+summary)\b', re.IGNORECASE)
-_SCORE_BADGE_RE = re.compile(r'(?<!\w)(?:评分[：:]\s*)?\[?([1-5])\/5\]?')
+_SCORE_BADGE_RE = re.compile(
+    r'(?<!\w)(?:评分[：:]\s*)?(?:\[([1-5])\/5(?:\s*([↑↓→]))?\]|([1-5])\/5)'
+)
 _LINK_RE = re.compile(r'\[([^\]]+)\]\((https?://[^)\s]+)\)')
 _BOLD_RE = re.compile(r'\*\*([^*]+)\*\*')
 _ITALIC_RE = re.compile(r'(?<!\*)\*([^*]+)\*(?!\*)')
@@ -64,10 +66,13 @@ def _render_inline(text: str) -> str:
     s = _LINK_RE.sub(lambda m: f'<a href="{m.group(2)}" target="_blank" rel="noopener">{m.group(1)}</a>', s)
     s = _BOLD_RE.sub(r'<strong>\1</strong>', s)
     s = _ITALIC_RE.sub(r'<em>\1</em>', s)
-    s = _SCORE_BADGE_RE.sub(
-        lambda m: f'<span class="score-badge score-{m.group(1)}">{m.group(1)}/5</span>',
-        s,
-    )
+    def _score_badge(m):
+        score = m.group(1) or m.group(3)
+        trend = m.group(2)
+        suffix = f' {trend}' if trend else ''
+        return f'<span class="score-badge score-{score}">{score}/5{suffix}</span>'
+
+    s = _SCORE_BADGE_RE.sub(_score_badge, s)
     for idx, html_code in enumerate(code_spans):
         s = s.replace(f'\x00CODE{idx}\x00', html_code)
     return s

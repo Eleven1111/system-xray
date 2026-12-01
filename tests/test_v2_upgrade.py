@@ -255,7 +255,7 @@ def test_render_html_escapes_xss_and_embeds_radar_predictions_audit(tmp_path, mo
 
 ## 执行摘要
 
-核心判断一：耦合与依赖 [2/5] 已成最大短板。
+核心判断一：耦合与依赖 [2/5 ↓] 已成最大短板，治理边界 [3/5 →] 承压。
 
 ## 关键风险
 
@@ -295,7 +295,9 @@ def test_render_html_escapes_xss_and_embeds_radar_predictions_audit(tmp_path, mo
     assert 'href="javascript:' not in html
     assert '<div class="exec-summary">' in html
     assert '<svg' in html and '耦合与依赖 2/5' in html
-    assert 'score-badge score-2' in html
+    assert 'score-badge score-2">2/5 ↓</span>' in html
+    assert 'score-badge score-3">3/5 →</span>' in html
+    assert '↓]' not in html and '→]' not in html
     assert 'callout-red' in html
     assert '发生型' in html and 'prediction-card' in html
     assert '✓核实' in html and '<details>' in html
