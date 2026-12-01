@@ -312,7 +312,7 @@ def test_prompts_have_zero_retired_claude_hardcoding():
     assert len(targets) >= 5
     for path in targets:
         text = path.read_text(encoding='utf-8')
-        assert '/Users/na/.claude/skills/system-xray' not in text, f'Hardcoded .claude path in {path}'
+        assert '.claude/skills/system-xray' not in text, f'Hardcoded .claude path in {path}'
         assert 'model="haiku"' not in text, f'Hardcoded haiku in {path}'
         assert 'model="sonnet"' not in text, f'Hardcoded sonnet in {path}'
         assert 'WebFetch' not in text, f'Legacy WebFetch in {path}'

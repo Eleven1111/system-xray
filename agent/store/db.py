@@ -3,7 +3,7 @@
 
 存储路径：~/.system_pathology/data/{safe_system_name}/{YYYYMMDD}.json
 Obsidian 导出（MD 素材 + HTML 报告）：
-  /Users/na/Library/Mobile Documents/iCloud~md~obsidian/Documents/System Pathology/
+  ~/Library/Mobile Documents/iCloud~md~obsidian/Documents/System Pathology/ (或 SYSTEM_XRAY_OUTPUT_DIR)
 """
 
 import json
@@ -321,7 +321,7 @@ def _parse_date(s):
         return None
 
 
-_DEFAULT_OBSIDIAN_DIR = Path('/Users/na/Library/Mobile Documents/iCloud~md~obsidian/Documents/System Pathology')
+_DEFAULT_OBSIDIAN_DIR = Path.home() / 'Library' / 'Mobile Documents' / 'iCloud~md~obsidian' / 'Documents' / 'System Pathology'
 OBSIDIAN_DIR = Path(os.environ['SYSTEM_XRAY_OUTPUT_DIR']) if os.environ.get('SYSTEM_XRAY_OUTPUT_DIR') else _DEFAULT_OBSIDIAN_DIR
 
 
