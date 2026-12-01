@@ -43,7 +43,7 @@
 | 层级 | 类型 |
 |------|------|
 | T1 | kremlin.ru、government.ru、杜马（duma.gov.ru）、央行（cbr.ru） |
-| T2 | Kommersant、RBC、Meduza、Novaya Gazeta、Carnegie Russia/Eurasia |
+| T2 | Kommersant、RBC、Meduza、Novaya Gazeta、Carnegie Politika (`carnegiepolitika.org`) |
 | T3 | Telegram 频道、VK、Pikabu |
 
 ---

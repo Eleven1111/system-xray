@@ -153,5 +153,15 @@ def score_hypotheses(hypotheses: list[dict], evidence: list[dict]) -> dict:
             flags.append(f'{r["id"]} 不可检验（全部证据为 N）——标注"不可检验"而非"成立"')
         if r['status'] == 'stressed' and r['strongest_i'] and r['strongest_i']['tier'] == 3:
             flags.append(f'{r["id"]} 的不一致证据最高仅 T3——排除信心有限，建议 Round 2 求证')
+        if r['status'] == 'eliminated' and r['i_count'] == 1:
+            flags.append(
+                f'{r["id"]} 仅因单条反证被判 eliminated——若该反证为官方否认或单源声明，'
+                f'请人工复核其独立性，避免单源误杀'
+            )
 
-    return {'ranking': ranking, 'flags': flags, 'errors': []}
+    return {
+        'ranking': ranking,
+        'flags': flags,
+        'heuristic_note': 'ACH 加权排序是启发式辅助，不替代分析师对官方战略模糊与多源独立性的判断',
+        'errors': [],
+    }

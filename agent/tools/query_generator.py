@@ -24,7 +24,6 @@ SYSTEM_TYPES = [
     'government_agency',  # 政府机构/监管机构
     'public_company',     # 上市公司
     'private_company',    # 私营企业
-    'dao',                # DAO/Web3 组织
     'market',             # 行业/市场
     'platform',           # 平台生态
     'relational',         # 关系系统：多行为体互动格局（冲突/对抗/联盟/竞合），如"伊朗-美国-以色列冲突"
@@ -71,20 +70,11 @@ PERSPECTIVE_MATRIX = {
     'private_company': [
         ('funding',             1, 1, '{name} funding round OR valuation OR Crunchbase {prev_year} OR {year}'),
         ('leadership',         2, 1, '{name} CEO OR CTO departure OR co-founder conflict {prev_year} OR {year}'),
-        ('market_product',      2, 1, '{name} customer reviews OR G2 OR Capterra OR Trustpilot {prev_year} OR {year}'),
+        ('market_product',      2, 1, '{name} product traction OR customer adoption OR revenue OR user growth {prev_year} OR {year}'),
         ('employee',            3, 2, '{name} Glassdoor OR hiring freeze OR layoffs {prev_year} OR {year}'),
         ('competitor',          2, 2, '{name} vs competitor OR market position {prev_year} OR {year}'),
         ('legal',               1, 2, '{name} lawsuit OR legal dispute OR breach of contract {prev_year} OR {year}'),
         ('founder_power',       2, 1, '{name} founder control OR board governance OR co-founder power struggle {prev_year} OR {year}'),
-    ],
-    'dao': [
-        ('governance',          1, 1, '{name} governance proposal OR vote OR treasury {prev_year} OR {year}'),
-        ('community',           2, 1, '{name} community conflict OR discord OR forum {prev_year} OR {year}'),
-        ('security',            1, 1, '{name} exploit OR hack OR vulnerability OR audit {prev_year} OR {year}'),
-        ('tokenomics',          2, 2, '{name} TVL OR token price OR liquidity OR tokenomics {prev_year} OR {year}'),
-        ('development',         2, 2, '{name} GitHub contributors OR development activity {prev_year} OR {year}'),
-        ('criticism',           3, 2, '{name} criticism OR FUD OR regulatory risk {prev_year} OR {year}'),
-        ('governance_power',    1, 1, '{name} governance centralization OR multisig power OR whale voting OR delegate {prev_year} OR {year}'),
     ],
     'market': [
         ('structure',           2, 1, '{name} industry consolidation OR fragmentation OR M&A {prev_year} OR {year}'),
@@ -157,7 +147,6 @@ CHINESE_PERSPECTIVES = {
         ('zh_platform_media',  2, 1, '{name} site:36kr.com OR site:thepaper.cn 平台治理 OR 商家投诉 OR 政策 {prev_year} OR {year}'),
         ('zh_user_signal',     3, 2, '{name} site:weibo.com OR site:zhihu.com 体验 OR 问题 OR 吐槽 {prev_year} OR {year}'),
     ],
-    'dao': [],
 }
 
 # 关系系统的中文采集视角与地缘实体一致（官方/优质媒体/智库视角同样适用于冲突格局，
@@ -188,7 +177,7 @@ LOCAL_PERSPECTIVES: dict[str, dict[str, list]] = {
         'geopolitical': [
             ('ru_official_media',  1, 1, '{name} site:kremlin.ru OR site:government.ru OR заявление {prev_year} OR {year}'),
             ('ru_quality_media',   2, 1, '{name} site:kommersant.ru OR site:rbc.ru OR site:meduza.io {prev_year} OR {year}'),
-            ('ru_think_tank',      2, 2, '{name} анализ OR исследование site:carnegie.ru OR Valdai {prev_year} OR {year}'),
+            ('ru_think_tank',      2, 2, '{name} анализ OR исследование site:carnegiepolitika.org OR Valdai {prev_year} OR {year}'),
         ],
     },
     'ja': {
@@ -234,9 +223,9 @@ LANGUAGE_REGISTRY: dict[str, dict] = {
             'T3': ['weibo.com', 'zhihu.com', 'maimai.cn', '36kr.com'],
         },
         'p0_templates': {
-            'recent_breaking':    '{name} 最新消息 OR 快讯 {year}年{month_zh}',
-            'recent_developments': '{name} {year}年{month_zh} 协议 OR 峰会 OR 危机 OR 重大事件',
-            'recent_analysis':    '{name} 深度分析 OR 解读 OR 影响 site:caixin.com OR site:thepaper.cn {year}年{month_zh}',
+            'recent_breaking':    '{name} 最新消息 OR 快讯 {month_window_zh}',
+            'recent_developments': '{name} {month_window_zh} 协议 OR 峰会 OR 危机 OR 重大事件',
+            'recent_analysis':    '{name} 深度分析 OR 解读 OR 影响 site:caixin.com OR site:thepaper.cn {month_window_zh}',
         },
     },
     'ar': {
@@ -259,19 +248,19 @@ LANGUAGE_REGISTRY: dict[str, dict] = {
             'T3': ['Twitter/X 阿拉伯语', '阿拉伯语论坛'],
         },
         'p0_templates': {
-            'recent_breaking':    '{name} آخر الأخبار OR أحدث التطورات {year}',
-            'recent_developments': '{name} اتفاقية OR قمة OR أزمة {month_en} {year}',
+            'recent_breaking':    '{name} آخر الأخبار OR أحدث التطورات {month_window_en}',
+            'recent_developments': '{name} اتفاقية OR قمة OR أزمة {month_window_en}',
             'recent_analysis':    '{name} تحليل OR تقييم site:aljazeera.net OR site:alarabiya.net {year}',
         },
     },
     'fa': {
         'label': '波斯语',
         'unicode_pattern': re.compile(r'[؀-ۿ](?:.*[پچژگی])'),
-        'exonym_pattern': re.compile(r'伊朗|德黑兰|哈梅内伊|革命卫队|伊核'),
+        'exonym_pattern': re.compile(r'伊朗|德黑兰|哈梅内伊|革命卫队|伊核|佩泽希齐扬'),
         'topic_keywords': re.compile(
             r'\b(iran|iranian|tehran|persian|persia|'
-            r'khamenei|raisi|rouhani|irgc|quds\s*force|'
-            r'jcpoa|nuclear\s*deal|sanctions?\s*iran|'
+            r'khamenei|pezeshkian|araghchi|irgc|quds\s*force|'
+            r'nuclear\s*program|sanctions?\s*iran|'
             r'strait\s*of\s*hormuz|iran.saudi|iran.israel|'
             r'hezbollah|proxy\s*war|shia|shiite)\b',
             re.IGNORECASE,
@@ -279,11 +268,11 @@ LANGUAGE_REGISTRY: dict[str, dict] = {
         'sources': {
             'T1': ['irna.ir (IRNA)', 'leader.ir (最高领袖办公室)', 'dolat.ir (总统府)'],
             'T2': ['isna.ir', 'farsnews.ir', 'entekhab.ir', 'shargh daily', 'Bourse & Bazaar'],
-            'T3': ['Twitter/X 波斯语', 'Clubhouse 波斯语', 'Telegram 频道'],
+            'T3': ['Twitter/X 波斯语', 'Telegram 频道'],
         },
         'p0_templates': {
-            'recent_breaking':    '{name} آخرین اخبار OR تازه‌ترین {year}',
-            'recent_developments': '{name} توافق OR بحران OR نشست {month_en} {year}',
+            'recent_breaking':    '{name} آخرین اخبار OR تازه‌ترین {month_window_en}',
+            'recent_developments': '{name} توافق OR بحران OR نشست {month_window_en}',
             'recent_analysis':    '{name} تحلیل site:isna.ir OR site:farsnews.ir {year}',
         },
     },
@@ -296,17 +285,17 @@ LANGUAGE_REGISTRY: dict[str, dict] = {
             r'ukraine|donbas|crimea|nato\s*russia|'
             r'gazprom|rosneft|sberbank|rosatom|'
             r'sino.russian|russia.china|brics|sco|'
-            r'csto|wagner|prigozhin|lavrov|medvedev)\b',
+            r'csto|lavrov|medvedev|belousov)\b',
             re.IGNORECASE,
         ),
         'sources': {
             'T1': ['kremlin.ru', 'government.ru', 'duma.gov.ru', 'cbr.ru (央行)'],
-            'T2': ['kommersant.ru', 'rbc.ru', 'meduza.io', 'novayagazeta.eu', 'Carnegie Russia/Eurasia'],
+            'T2': ['kommersant.ru', 'rbc.ru', 'meduza.io', 'novayagazeta.eu', 'carnegiepolitika.org'],
             'T3': ['Telegram 频道', 'VK', 'Pikabu'],
         },
         'p0_templates': {
-            'recent_breaking':    '{name} последние новости {month_en} {year}',
-            'recent_developments': '{name} соглашение OR саммит OR кризис {month_en} {year}',
+            'recent_breaking':    '{name} последние новости {month_window_en}',
+            'recent_developments': '{name} соглашение OR саммит OR кризис {month_window_en}',
             'recent_analysis':    '{name} анализ site:kommersant.ru OR site:rbc.ru {year}',
         },
     },
@@ -316,7 +305,7 @@ LANGUAGE_REGISTRY: dict[str, dict] = {
         'exonym_pattern': re.compile(r'日本|东京|日元|日银|日美|中日|日韩'),
         'topic_keywords': re.compile(
             r'\b(japan|japanese|tokyo|osaka|'
-            r'kishida|fumio|ldp|'
+            r'ishiba|takaichi|ldp|kantei|'
             r'toyota|sony|softbank|nintendo|honda|'
             r'boj|bank\s*of\s*japan|yen|nikkei|'
             r'japan.china|japan.korea|quad|indo.pacific|'
@@ -329,8 +318,8 @@ LANGUAGE_REGISTRY: dict[str, dict] = {
             'T3': ['Twitter/X 日语', '5ch/2ch', 'Yahoo! Japan 评论'],
         },
         'p0_templates': {
-            'recent_breaking':    '{name} 最新ニュース {year}年{month_en}',
-            'recent_developments': '{name} 合意 OR 首脳会談 OR 危機 {month_en} {year}',
+            'recent_breaking':    '{name} 最新ニュース {month_window_en}',
+            'recent_developments': '{name} 合意 OR 首脳会談 OR 危機 {month_window_en}',
             'recent_analysis':    '{name} 分析 OR 解説 site:nikkei.com OR site:toyokeizai.net {year}',
         },
     },
@@ -342,19 +331,19 @@ LANGUAGE_REGISTRY: dict[str, dict] = {
             r'\b(korea|korean|seoul|pyongyang|'
             r'north\s*korea|south\s*korea|dprk|rok|'
             r'samsung|hyundai|sk\s*hynix|lg|kia|'
-            r'kim\s*jong|yoon\s*suk|'
+            r'kim\s*jong|lee\s*jae.myung|national\s*assembly|'
             r'korea.japan|korea.china|dmz|38th\s*parallel|'
             r'k.pop|hallyu|chaebol)\b',
             re.IGNORECASE,
         ),
         'sources': {
-            'T1': ['president.go.kr (青瓦台/龙山)', 'mofa.go.kr (外交部)', 'bok.or.kr (韩国银行)'],
+            'T1': ['president.go.kr (总统府)', 'mofa.go.kr (外交部)', 'bok.or.kr (韩国银行)'],
             'T2': ['chosun.com (朝鲜日报)', 'hani.co.kr (韩民族)', 'donga.com (东亚日报)', 'mk.co.kr (每日经济)', 'KBS/MBC'],
             'T3': ['Naver 评论', 'DC Inside', 'Twitter/X 韩语'],
         },
         'p0_templates': {
-            'recent_breaking':    '{name} 최신 뉴스 {year}년 {month_en}',
-            'recent_developments': '{name} 합의 OR 정상회담 OR 위기 {month_en} {year}',
+            'recent_breaking':    '{name} 최신 뉴스 {month_window_en}',
+            'recent_developments': '{name} 합의 OR 정상회담 OR 위기 {month_window_en}',
             'recent_analysis':    '{name} 분석 site:chosun.com OR site:hani.co.kr {year}',
         },
     },
@@ -398,6 +387,12 @@ PERSPECTIVE_LABELS = {
     'western_media':      '西方主流媒体',
     'regional_neighbors': '区域/邻国媒体',
     'leadership_power':   '领导层/权力结构',
+    'power_structure':    '权力结构与继任',
+    'power_dynamics':     '机构权力与独立性',
+    'governance_power':   '公司治理与控制权',
+    'founder_power':      '创始人控制权与董事会',
+    'market_power':       '市场集中度与定价权',
+    'platform_power':     '平台治理权与单边规则',
     'non_western_powers': '非西方大国视角',
     'think_tank':         '智库/学术',
     'economic_indicators':'经济指标',
@@ -532,20 +527,48 @@ def _resolve_years(date_str: str | None = None) -> tuple[int, int]:
     return year, year - 1
 
 
-def _resolve_date_parts(date_str: str | None = None) -> dict:
-    if date_str:
-        dt = datetime(int(date_str[:4]), int(date_str[4:6]), int(date_str[6:8]))
-    else:
-        dt = datetime.now()
-    month = dt.month
-    prev_month = month - 1 if month > 1 else 12
-    return {
-        'year': dt.year,
-        'prev_year': dt.year - 1,
-        'month': month,
-        'month_name': MONTH_NAMES_EN[month],
-        'prev_month_name': MONTH_NAMES_EN[prev_month],
-    }
+_COMMON_ENTITY_ALIASES: list[dict[str, str]] = [
+    {'en': 'ByteDance', 'zh': '字节跳动'},
+    {'en': 'Tencent', 'zh': '腾讯'},
+    {'en': 'Alibaba', 'zh': '阿里巴巴'},
+    {'en': 'Huawei', 'zh': '华为'},
+    {'en': 'NVIDIA', 'zh': '英伟达'},
+    {'en': 'Apple', 'zh': '苹果'},
+    {'en': 'Google Alphabet', 'zh': '谷歌 Alphabet'},
+    {'en': 'OpenAI', 'zh': 'OpenAI'},
+    {'en': 'Tesla', 'zh': '特斯拉'},
+    {'en': 'BYD', 'zh': '比亚迪'},
+    {'en': 'Xiaomi', 'zh': '小米'},
+    {'en': 'Iran', 'zh': '伊朗', 'fa': 'ایران'},
+    {'en': 'Saudi Arabia', 'zh': '沙特', 'ar': 'السعودية'},
+    {'en': 'Russia', 'zh': '俄罗斯', 'ru': 'Россия'},
+    {'en': 'Japan', 'zh': '日本', 'ja': '日本'},
+    {'en': 'South Korea', 'zh': '韩国', 'ko': '한국'},
+    {'en': 'US-China', 'zh': '中美'},
+]
+
+
+def _resolve_entity_name(
+    system_name: str,
+    target_lang: str,
+    aliases: dict[str, str] | None = None,
+) -> tuple[str, bool]:
+    """
+    为目标语言解析最匹配的实体称谓，返回 (resolved_name, matched_alias)。
+    优先级：调用方显式 aliases[target_lang] > 内置常见双语对照表 > 原始 system_name。
+    """
+    if aliases and aliases.get(target_lang):
+        return aliases[target_lang].strip(), True
+    low = system_name.strip().lower()
+    for row in _COMMON_ENTITY_ALIASES:
+        if any(v.lower() == low for v in row.values()):
+            if target_lang in row:
+                return row[target_lang], True
+    return system_name, False
+
+
+def _has_cjk(text: str) -> bool:
+    return bool(re.search(r'[\u4e00-\u9fff]', text or ''))
 
 
 MONTH_NAMES_ZH = [
@@ -554,37 +577,86 @@ MONTH_NAMES_ZH = [
 ]
 
 
+def _resolve_date_parts(date_str: str | None = None) -> dict:
+    if date_str:
+        dt = datetime(int(date_str[:4]), int(date_str[4:6]), int(date_str[6:8]))
+    else:
+        dt = datetime.now()
+    month = dt.month
+    prev_month = month - 1 if month > 1 else 12
+    prev_month_year = dt.year if month > 1 else dt.year - 1
+    early_month = dt.day <= 10
+    mn = MONTH_NAMES_EN[month]
+    pmn = MONTH_NAMES_EN[prev_month]
+    mz = MONTH_NAMES_ZH[month]
+    pmz = MONTH_NAMES_ZH[prev_month]
+
+    if early_month:
+        if prev_month_year == dt.year:
+            month_window_en = f'{pmn} OR {mn} {dt.year}'
+            month_window_zh = f'{dt.year}年{pmz} OR {dt.year}年{mz}'
+        else:
+            month_window_en = f'{pmn} {prev_month_year} OR {mn} {dt.year}'
+            month_window_zh = f'{prev_month_year}年{pmz} OR {dt.year}年{mz}'
+    else:
+        month_window_en = f'{mn} {dt.year}'
+        month_window_zh = f'{dt.year}年{mz}'
+
+    return {
+        'year': dt.year,
+        'prev_year': dt.year - 1,
+        'month': month,
+        'day': dt.day,
+        'early_month': early_month,
+        'month_name': mn,
+        'prev_month_name': pmn,
+        'prev_month_year': prev_month_year,
+        'month_window_en': month_window_en,
+        'month_window_zh': month_window_zh,
+    }
+
+
 def _build_recent_events_queries(
     system_name: str,
     date_parts: dict,
     detected_langs: set[str] | None = None,
     include_zh: bool = False,
+    aliases: dict[str, str] | None = None,
 ) -> list[dict]:
     mn = date_parts['month_name']
     pmn = date_parts['prev_month_name']
     yr = date_parts['year']
     mz = MONTH_NAMES_ZH[date_parts['month']]
+    mw_en = date_parts['month_window_en']
+    mw_zh = date_parts['month_window_zh']
+    en_name, _ = _resolve_entity_name(system_name, 'en', aliases)
 
     if detected_langs is None:
         detected_langs = set()
     if include_zh:
         detected_langs = detected_langs | {'zh'}
 
+    dev_window_en = (
+        mw_en if date_parts['early_month']
+        else (f'{mn} OR {pmn} {yr}' if date_parts['prev_month_year'] == yr
+              else f'{pmn} {date_parts["prev_month_year"]} OR {mn} {yr}')
+    )
     templates: list[tuple[str, int, int, str, str]] = [
-        ('recent_breaking',    2, 0, f'{system_name} latest news {mn} {yr}', 'en'),
-        ('recent_developments',2, 0, f'{system_name} {mn} OR {pmn} {yr} summit OR deal OR agreement OR crisis OR announcement', 'en'),
-        ('recent_analysis',    2, 0, f'{system_name} analysis OR takeaways OR implications {mn} {yr}', 'en'),
+        ('recent_breaking',    2, 0, f'{en_name} latest news {mw_en}', 'en'),
+        ('recent_developments',2, 0, f'{en_name} {dev_window_en} summit OR deal OR agreement OR crisis OR announcement', 'en'),
+        ('recent_analysis',    2, 0, f'{en_name} analysis OR takeaways OR implications {mw_en}', 'en'),
     ]
-
-    fmt_vars = {
-        'name': system_name, 'year': yr, 'month_en': mn,
-        'month_zh': mz, 'prev_month_en': pmn,
-    }
 
     for lang_code in sorted(detected_langs):
         config = LANGUAGE_REGISTRY.get(lang_code)
         if not config or 'p0_templates' not in config:
             continue
+        local_name, _ = _resolve_entity_name(system_name, lang_code, aliases)
+        fmt_vars = {
+            'name': local_name, 'year': yr, 'month_en': mn,
+            'month_zh': mz, 'prev_month_en': pmn,
+            'month_window_en': mw_en, 'month_window_zh': mw_zh,
+        }
         for key, tpl in config['p0_templates'].items():
             perspective = f'{lang_code}_{key}'
             query = tpl.format(**fmt_vars)
@@ -610,6 +682,7 @@ def generate_queries(
     date_str: str | None = None,
     force_zh: bool | None = None,
     force_langs: set[str] | None = None,
+    aliases: dict[str, str] | None = None,
 ) -> dict:
     """
     生成标准化多视角搜索查询集。
@@ -617,21 +690,10 @@ def generate_queries(
     参数：
       system_name: 系统名称，如 "伊朗最高决策体系" / "ByteDance"
       system_type: 系统类型，见 SYSTEM_TYPES
-      date_str:    可选，YYYYMMDD，控制查询的年份过滤器（默认当前年份）
+      date_str:    可选，YYYYMMDD，控制查询的年份/滚动月度窗口（默认当前日期）
       force_zh:    可选，强制启用/禁用中文查询（None=自动检测）（向后兼容）
       force_langs: 可选，强制指定本地语言集合（覆盖自动检测）
-
-    返回：
-      {
-        system_name, system_type, analysis_date, year_filter,
-        total_queries, priority_0_count, priority_1_count,
-        detected_languages: [str],
-        chinese_enabled, chinese_query_count,   # 向后兼容
-        local_language_counts: {lang: int},
-        perspectives: [{perspective, perspective_label, tier, tier_label, priority, query, lang}],
-        required_perspective_coverage: [str],
-        p2_perspective_coverage: [str],
-      }
+      aliases:     可选，分语言实体称谓映射，如 {'en': 'Iran supreme leadership', 'fa': 'ایران'}
     """
     if system_type not in PERSPECTIVE_MATRIX:
         raise ValueError(f"未知系统类型: {system_type}，可用：{SYSTEM_TYPES}")
@@ -650,7 +712,27 @@ def generate_queries(
     else:
         detected = detect_languages(system_name)
 
-    recent = _build_recent_events_queries(system_name, date_parts, detected_langs=detected)
+    en_name, en_matched = _resolve_entity_name(system_name, 'en', aliases)
+    translation_warnings: list[str] = []
+    if _has_cjk(en_name) and not en_matched:
+        translation_warnings.append(
+            f'英文查询仍使用中文系统名 "{system_name}"——建议通过 --name-en 或 aliases["en"] '
+            f'传入英文实体名，避免外媒 site: 查询 0 命中'
+        )
+    for lc in sorted(detected):
+        resolved_lc, matched_lc = _resolve_entity_name(system_name, lc, aliases)
+        if lc == 'zh' and not _has_cjk(resolved_lc) and not matched_lc:
+            translation_warnings.append(
+                f'中文查询仍使用非中文名 "{system_name}"——建议通过 --name-zh 或 aliases["zh"] 传入中文名'
+            )
+        elif lc not in ('zh',) and _has_cjk(resolved_lc) and not matched_lc:
+            translation_warnings.append(
+                f'{lc} 查询仍使用中文名 "{system_name}"——建议通过 aliases["{lc}"] 传入对应本地语言实体名'
+            )
+
+    recent = _build_recent_events_queries(
+        system_name, date_parts, detected_langs=detected, aliases=aliases,
+    )
 
     templates = PERSPECTIVE_MATRIX[system_type]
     structural = []
@@ -661,13 +743,14 @@ def generate_queries(
             'tier':              tier,
             'tier_label':        TIER_LABELS[tier],
             'priority':          priority,
-            'query':             template.format(name=system_name, year=year, prev_year=prev_year),
+            'query':             template.format(name=en_name, year=year, prev_year=prev_year),
             'lang':              'en',
         })
 
     local_structural: list[dict] = []
 
     if 'zh' in detected:
+        zh_name, _ = _resolve_entity_name(system_name, 'zh', aliases)
         zh_templates = CHINESE_PERSPECTIVES.get(system_type, [])
         for perspective, tier, priority, template in zh_templates:
             local_structural.append({
@@ -676,11 +759,12 @@ def generate_queries(
                 'tier':              tier,
                 'tier_label':        TIER_LABELS[tier],
                 'priority':          priority,
-                'query':             template.format(name=system_name, year=year, prev_year=prev_year),
+                'query':             template.format(name=zh_name, year=year, prev_year=prev_year),
                 'lang':              'zh',
             })
 
     for lang_code in sorted(detected - {'zh'}):
+        local_name, _ = _resolve_entity_name(system_name, lang_code, aliases)
         lang_matrix = LOCAL_PERSPECTIVES.get(lang_code, {})
         lang_templates = lang_matrix.get(system_type, [])
         for perspective, tier, priority, template in lang_templates:
@@ -690,7 +774,7 @@ def generate_queries(
                 'tier':              tier,
                 'tier_label':        TIER_LABELS[tier],
                 'priority':          priority,
-                'query':             template.format(name=system_name, year=year, prev_year=prev_year),
+                'query':             template.format(name=local_name, year=year, prev_year=prev_year),
                 'lang':              lang_code,
             })
 
@@ -711,7 +795,8 @@ def generate_queries(
         'system_type':                  system_type,
         'analysis_date':                date_str or datetime.now().strftime('%Y%m%d'),
         'year_filter':                  f'{prev_year} OR {year}',
-        'month_filter':                 f"{date_parts['month_name']} {year}",
+        'month_filter':                 date_parts['month_window_en'],
+        'early_month_rolling':          date_parts['early_month'],
         'total_queries':                len(perspectives),
         'priority_0_count':             len(recent),
         'priority_1_count':             len([p for p in structural + local_structural if p['priority'] == 1]),
@@ -719,6 +804,7 @@ def generate_queries(
         'chinese_enabled':              'zh' in detected,
         'chinese_query_count':          lang_counts.get('zh', 0),
         'local_language_counts':        lang_counts,
+        'translation_warnings':         translation_warnings,
         'perspectives':                 perspectives,
         'required_perspective_coverage': required,
         'p2_perspective_coverage':      p2_coverage,
@@ -821,6 +907,11 @@ def format_for_claude(query_result: dict) -> str:
         f'系统类型：{query_result["system_type"]} ｜ 总查询数：{query_result["total_queries"]} ｜ {lang_flag}',
         '',
     ]
+
+    for warn in query_result.get('translation_warnings') or []:
+        lines.append(f'⚠️ {warn}')
+    if query_result.get('translation_warnings'):
+        lines.append('')
 
     lang_counts = query_result.get('local_language_counts', {})
     if lang_counts:

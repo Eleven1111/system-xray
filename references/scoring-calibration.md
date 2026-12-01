@@ -309,8 +309,8 @@ Each score level is anchored to observable, verifiable characteristics.
 
 | Score | Anchor Case | Observable Characteristics |
 |-------|------------|---------------------------|
-| **5** | Patagonia (ongoing) | Internally coherent narrative (environmental mission) that employees live, customers validate, and ownership structure (donated to trust) now proves permanently. Near-zero narrative-reality gap. |
-| **4** | Salesforce (early 2020s) | 1-1-1 model creates coherent narrative of stakeholder capitalism, some legitimacy strain from workforce reductions while CEO preaches social responsibility |
+| **5** | Costco (ongoing) | Internally coherent "member-first low-margin" narrative lived by management and store staff, verified by decades of capped markups and industry-lowest turnover. Near-zero narrative-reality gap. |
+| **4** | NVIDIA (2024-2026) | Full-stack accelerated-computing narrative deeply coherent internally and validated by developer/hyperscaler demand; minor legitimacy strain from monopoly pricing and geopolitical export-control friction |
 | **3** | Twitter/X (Musk era, 2022-2023) | Massive narrative disruption, partial legitimacy collapse among previous user base, new narrative forming but unstable, internal cynicism widespread |
 | **2** | WeWork (2019) | Adam Neumann's "elevate the world's consciousness" narrative entirely disconnected from a real estate subletting business; internal eye-rolling rampant; IPO collapse = legitimacy debt called |
 | **1** | Theranos (2015-2018) | Total narrative fraud: stated capabilities (blood testing revolution) fabricated, legitimacy built entirely on false claims, complete narrative-reality inversion |
@@ -341,7 +341,7 @@ Each score level is anchored to observable, verifiable characteristics.
 |-------|------------|---------------------------|
 | **5** | Patagonia | Mission lived internally/externally, ownership transfer proved it permanently |
 | **4** | SpaceX | Multiplanetary narrative coherent, employees believe it deeply |
-| **3** | OpenAI (2023-2024) | Mission under strain from commercialization, board crisis exposed gap |
+| **3** | OpenAI (2023-2025) | Mission-vs-commercialization tension from non-profit-to-PBC restructuring, senior safety departures, and compute-partner lock-in; narrative still potent externally but contested internally |
 | **2** | WeWork | "Elevate consciousness" disconnected from subletting reality |
 | **1** | Theranos | Narrative fabrication, technology claims were lies, total fraud |
 

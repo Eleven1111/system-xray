@@ -141,8 +141,10 @@ def classify_loops(loops: list[dict], scores: dict | None = None,
 
 def rank_leverage(edges: list[dict], loops: list[dict] | None = None) -> list[dict]:
     """
-    杠杆点排序（Meadows）：主键 = 回路参与数，次键 = 加权度数（出+入，strong=0.6/weak=0.3）。
+    图结构中心性排序（启发式初筛）：主键 = 回路参与数，次键 = 加权度数（出+入，strong=0.6/weak=0.3）。
 
+    注：本排序衡量的是 7 维交互图中的拓扑中心性（“改它波及面广”），不等同于 Donella Meadows
+    从参数→缓冲→信息流→规则→目标→范式的杠杆层级本身；分析师应以此为初筛，再结合真实可干预性定处方。
     返回降序 [{dim, label, loop_count, weighted_degree}]。
     """
     if loops is None:
@@ -275,6 +277,7 @@ def analyze_graph(payload: dict) -> dict:
             'min_strength': lp['min_strength'],
         } for lp in loops],
         'leverage_ranking': rank_leverage(edges, loops),
+        'heuristic_note': '图中心性与衰减传播为启发式结构辅助，非精确量化预测；请结合现实可干预性与制度层级决策',
     }
     if payload.get('prescriptions'):
         result['prescription_check'] = cross_check_prescriptions(

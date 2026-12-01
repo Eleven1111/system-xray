@@ -127,53 +127,63 @@ def compare_history(system_name: str, current: dict, previous: dict | None = Non
     }
 
 
+VALID_EVENT_TYPES = {'persistence', 'occurrence'}
+
+
 def calculate_prediction_accuracy(verification_results: list[dict], as_of_date: str | None = None) -> dict:
     """
-    从预测验证结果计算校准分数——**时序感知**（修正"提前确认"谬误）。
+    从预测验证结果计算校准分数——**时序感知且区分事件类型**（S0 原子）：
 
-    核心规则：一条"X 持续到 time_horizon"的预测，在 horizon 到期**之前不可能被证实**
-    （在 D 之前随时还能破），只可能被**证伪**（条件已破）。因此：
-      - verification_result='confirmed' 但 as_of_date < time_horizon → 降级为 on_track（未决，不计入 Brier）
-      - verification_result='confirmed' 且 as_of_date >= time_horizon → 真正 resolved
-      - verification_result='falsified' → 任何时候都算 resolved（提前证伪合法）
-      - 'on_track' / 'pending' → 未决
-    Brier 仅在真正 resolved（confirmed-到期 + falsified）≥ 3 时计算，避免用未到期预测刷出假校准。
+    - **持续型 (`persistence`，默认向后兼容)**："X 持续到 time_horizon"
+      → 到期前可提前 `falsified`；到期前标 `confirmed` 自动降级为 `on_track`（不计入 Brier）
+    - **发生型 (`occurrence`)**："X 在 time_horizon 前发生"
+      → 到期前可提前 `confirmed`；到期前标 `falsified` 自动降级为 `on_track`（未到截止日不能判未发生）
 
-    注：本规则假设预测为**持续型**（"X 持续到 D"→ 到期才能 confirm、可提前 falsify）。
-    若为**发生型**（"X 在 D 前发生"→ 可提前 confirm、到期才能 falsify），逻辑需反转；
-    当前会把发生型的提前成真保守降级为 on_track（少计 confirm，不会危险地多计）。
-
-    参数：
-      verification_results: 每条含 verification_result、original_prediction:{confidence,prediction}、
-                            time_horizon（或 original_prediction.time_horizon）
-      as_of_date: 评估基准日（YYYY-MM-DD/YYYYMMDD），默认今天
-
-    返回：{total, confirmed_count, falsified_count, on_track_count, pending_count,
-           brier_score|None, high_confidence_misses, reclassified_early_confirmed, summary}
+    Brier 仅在真正 resolved（合法 confirmed + 合法 falsified）≥ 3 时计算。
     """
     as_of = _parse_ymd(as_of_date) or datetime.now()
 
     confirmed, falsified, on_track, pending = [], [], [], []
-    reclassified = 0
+    reclassified_confirmed = 0
+    reclassified_falsified = 0
 
     for r in verification_results:
         result = r.get('verification_result', 'pending')
-        horizon = r.get('time_horizon') or r.get('original_prediction', {}).get('time_horizon')
+        orig = r.get('original_prediction') or {}
+        horizon = r.get('time_horizon') or orig.get('time_horizon')
         hz = _parse_ymd(horizon)
-        if result == 'falsified':
-            falsified.append(r)
-        elif result == 'confirmed':
-            if hz is not None and as_of >= hz:
-                confirmed.append(r)
-            else:
-                # 时序谬误防护：窗口未到，"证实"无效，按 on_track 计（不进 Brier）
-                reclassified += 1
-                on_track.append(r)
-        elif result == 'on_track':
-            on_track.append(r)
-        else:
-            pending.append(r)
+        ev_type = str(r.get('event_type') or orig.get('event_type') or 'persistence').lower()
+        if ev_type not in VALID_EVENT_TYPES:
+            ev_type = 'persistence'
 
+        if ev_type == 'occurrence':
+            if result == 'confirmed':
+                confirmed.append(r)
+            elif result == 'falsified':
+                if hz is not None and as_of >= hz:
+                    falsified.append(r)
+                else:
+                    reclassified_falsified += 1
+                    on_track.append(r)
+            elif result == 'on_track':
+                on_track.append(r)
+            else:
+                pending.append(r)
+        else:
+            if result == 'falsified':
+                falsified.append(r)
+            elif result == 'confirmed':
+                if hz is not None and as_of >= hz:
+                    confirmed.append(r)
+                else:
+                    reclassified_confirmed += 1
+                    on_track.append(r)
+            elif result == 'on_track':
+                on_track.append(r)
+            else:
+                pending.append(r)
+
+    reclassified = reclassified_confirmed + reclassified_falsified
     resolved = confirmed + falsified
     brier_score = None
     if len(resolved) >= 3:
@@ -205,11 +215,11 @@ def calculate_prediction_accuracy(verification_results: list[dict], as_of_date: 
         if n_pend:
             parts.append(f'{n_pend} 条待验证')
         if reclassified:
-            parts.append(f'⚠️ {reclassified} 条"提前确认"已按未到期降级')
+            parts.append(f'⚠️ {reclassified} 条"提前裁定"已按未到期降级')
         summary = '，'.join(parts)
     else:
         accuracy = n_conf / len(resolved) * 100
-        parts = [f'命中率 {accuracy:.0f}%（{n_conf}/{len(resolved)} 已到期）']
+        parts = [f'命中率 {accuracy:.0f}%（{n_conf}/{len(resolved)} 已裁定）']
         if brier_score is not None:
             parts.append(f'Brier 分数 {brier_score:.3f}')
         if high_conf_misses:
@@ -219,7 +229,7 @@ def calculate_prediction_accuracy(verification_results: list[dict], as_of_date: 
         if n_pend:
             parts.append(f'{n_pend} 条待验证')
         if reclassified:
-            parts.append(f'⚠️ {reclassified} 条"提前确认"已降级')
+            parts.append(f'⚠️ {reclassified} 条"提前裁定"已降级')
         summary = '，'.join(parts)
 
     return {
@@ -230,7 +240,9 @@ def calculate_prediction_accuracy(verification_results: list[dict], as_of_date: 
         'pending_count': n_pend,
         'brier_score': brier_score,
         'high_confidence_misses': high_conf_misses,
-        'reclassified_early_confirmed': reclassified,
+        'reclassified_early_confirmed': reclassified_confirmed,
+        'reclassified_early_falsified': reclassified_falsified,
+        'reclassified_early_verdicts': reclassified,
         'summary': summary,
     }
 

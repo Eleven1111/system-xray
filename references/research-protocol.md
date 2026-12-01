@@ -11,7 +11,6 @@ Determine system type to select the right search template:
 | **Public Company** | Stock ticker, SEC filings, earnings calls | Protocol A |
 | **Private Company** | Funded startup, PE-backed, family business | Protocol B |
 | **Government / Regulator** | Agency, ministry, public institution | Protocol C |
-| **DAO / Web3** | On-chain governance, token holders, multisig | Protocol D |
 | **Platform Ecosystem** | Marketplace, two-sided network, API economy | Protocol E |
 | **Industry / Market** | Sector-level, not single org | Protocol F |
 | **Relational System** | The system is an interaction among actors, not an entity: conflict, rivalry, alliance, deterrence standoff | Protocol M |
@@ -123,37 +122,6 @@ Private companies have less mandatory disclosure — use triangulation:
 3. "[Agency] public trust survey OR polling"
 4. "[Agency] media criticism OR editorial board"
 5. "[Agency] industry capture OR revolving door"
-```
-
----
-
-## Protocol D: DAO / Web3 Organization
-
-**On-chain data (highest credibility for DAOs):**
-```
-1. Check governance forum (Discourse/Commonwealth): proposal pass rates, voter turnout, debate quality
-2. Check on-chain: treasury diversification, token concentration (Gini coefficient)
-3. Check Dune Analytics dashboards for the protocol
-4. Check Snapshot: voter participation trends over time
-5. Check GitHub: contributor diversity, commit frequency, core team size
-```
-
-**Agent 1 — Governance Health**
-```
-1. "[DAO] governance attack OR hostile proposal"
-2. "[DAO] voter apathy OR quorum failure"
-3. "[DAO] multisig signers concentration"
-4. "[DAO] core team vs community conflict"
-5. "[DAO] token whale voting dominance"
-```
-
-**Agent 2 — Protocol & Treasury Signals**
-```
-1. "[Protocol] TVL decline OR exploit"
-2. "[DAO] treasury runway months"
-3. "[Protocol] fee revenue vs token incentive dependency"
-4. "[DAO] contributor attrition OR grants program failure"
-5. "[Protocol] competitive positioning vs forks"
 ```
 
 ---
@@ -382,7 +350,7 @@ Agent 2 — Disruption Signals:
 > 当 `detect_languages()` 检测到韩语相关性（韩国/朝鲜关键词或韩文字符），自动追加此协议。
 
 **韩语一级信源（T1）：**
-- `president.go.kr` — 总统府（龙山）
+- `president.go.kr` — 总统府
 - `mofa.go.kr` — 外交部
 - `bok.or.kr` — 韩国银行
 - KIEP / KINU — 对外经济政策研究院 / 统一研究院

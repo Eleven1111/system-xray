@@ -8,16 +8,71 @@ Obsidian 导出（MD 素材 + HTML 报告）：
 
 import json
 import math
+import os
 import re
 from datetime import datetime
 from pathlib import Path
 from textwrap import dedent
 
+from agent.tools.collector import normalize_url
+
 DATA_DIR = Path.home() / '.system_pathology' / 'data'
+ALIASES_PATH = DATA_DIR.parent / 'aliases.json'
 
 _VALID_DIMS = {'D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7'}
 _VALID_SOURCE_STEPS = {'dimension_analysis', 'cross_dimensional'}
+_VALID_EVENT_TYPES = {'persistence', 'occurrence'}
 _DATE_RE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
+
+# S0 原子：按断言类型设定过期阈值（天），取代一刀切固定阈值；None = 不按时间过期
+CLAIM_TYPE_STALENESS: dict[str, int | None] = {
+    'market_price':       1,
+    'crisis_status':      2,
+    'officeholder':       7,
+    'operational_status': 7,
+    'policy_in_force':    90,
+    'financial_period':   120,
+    'statistical_series': 180,
+    'structural_fact':    365,
+    'charter_rule':       730,
+    'historical_fact':    None,
+}
+
+_FAST_CADENCE_TYPES = {'geopolitical', 'relational'}
+
+
+def check_claim_staleness(claim: dict, as_of_date: str | None = None) -> dict:
+    """按断言类型检查单条断言是否过期，返回 {claim_type, threshold_days, age_days, stale, note}。"""
+    ctype = str(claim.get('claim_type') or 'structural_fact').lower()
+    if ctype not in CLAIM_TYPE_STALENESS:
+        return {
+            'claim_type': ctype, 'threshold_days': None, 'age_days': None,
+            'stale': False, 'note': f'未知 claim_type "{ctype}"，跳过时效检查',
+        }
+    threshold = CLAIM_TYPE_STALENESS[ctype]
+    if threshold is None:
+        return {
+            'claim_type': ctype, 'threshold_days': None, 'age_days': None,
+            'stale': False, 'note': '历史事实不按时间过期',
+        }
+    as_of = _parse_date(as_of_date) or datetime.now()
+    anchor_raw = claim.get('event_time') or claim.get('date')
+    if not anchor_raw and isinstance(claim.get('sources'), list):
+        dates = [s.get('date') for s in claim['sources'] if isinstance(s, dict) and s.get('date')]
+        anchor_raw = max(dates) if dates else None
+    anchor = _parse_date(anchor_raw)
+    if anchor is None:
+        return {
+            'claim_type': ctype, 'threshold_days': threshold, 'age_days': None,
+            'stale': False, 'note': '缺少时间锚点',
+        }
+    age = (as_of - anchor).days
+    stale = age > threshold
+    note = f'{ctype} 已过 {age} 天（阈值 {threshold} 天）' if stale else f'在 {threshold} 天有效窗内（{age} 天）'
+    return {
+        'claim_type': ctype, 'threshold_days': threshold, 'age_days': age,
+        'stale': stale, 'note': note,
+    }
 
 
 def _validate_predictions(preds, field_name: str) -> list[str]:
@@ -61,6 +116,12 @@ def _validate_predictions(preds, field_name: str) -> list[str]:
         if ss is not None and ss not in _VALID_SOURCE_STEPS:
             errors.append(
                 f'{tag}.source_step 必须是 {sorted(_VALID_SOURCE_STEPS)} 之一，实际为 "{ss}"'
+            )
+
+        et = p.get('event_type')
+        if et is not None and str(et).lower() not in _VALID_EVENT_TYPES:
+            errors.append(
+                f'{tag}.event_type 必须是 {sorted(_VALID_EVENT_TYPES)} 之一，实际为 "{et}"'
             )
     return errors
 
@@ -182,6 +243,13 @@ def process_warnings(analysis: dict) -> list[str]:
                     f'⚠️ 载荷性断言「{short}…」佐证单薄（{_distinct_source_count(c.get("sources"))}源/最高T{_best_tier(c.get("sources"))}）且未独立复核——'
                     f'支撑 {c.get("loads")}，建议派 fact_check 独立求证'
                 )
+            if c.get('claim_type'):
+                as_of_raw = (analysis.get('process_metadata') or {}).get('as_of_date') or analysis.get('analysis_date')
+                st = check_claim_staleness(c, as_of_date=as_of_raw)
+                if st['stale']:
+                    warnings.append(
+                        f'⚠️ 断言过期「{short}…」：{st["note"]}（支撑 {c.get("loads")}）'
+                    )
 
     pm = analysis.get('process_metadata')
     if pm is None:
@@ -217,15 +285,22 @@ def process_warnings(analysis: dict) -> list[str]:
             f'⚠️ 存在 {n_unresolved} 条未解决的 HIGH 矛盾，但置信度标为 high——置信度应封顶至 partial'
         )
 
-    # P6b 新鲜度：最新信源距分析基准日的滞后 + 突发事件扫描
+    # P6b 新鲜度：按系统节奏区分滞后阈值（快变/未声明类型 2 天；常规企业/机构 30 天）+ 突发事件扫描
     latest = _parse_date(pm.get('latest_source_date'))
     as_of = _parse_date(pm.get('as_of_date')) or _parse_date(analysis.get('analysis_date'))
+    cadence = str(pm.get('cadence', '')).lower()
+    sys_type = analysis.get('system_type')
+    is_fast = (
+        cadence == 'fast'
+        or (cadence != 'normal' and (sys_type is None or sys_type in _FAST_CADENCE_TYPES))
+    )
+    lag_threshold = 2 if is_fast else 30
     if latest and as_of:
         gap = (as_of - latest).days
-        if gap >= 2:
+        if gap >= lag_threshold:
             warnings.append(
-                f'⚠️ 信息滞后：最新信源({pm.get("latest_source_date")})距分析基准({pm.get("as_of_date") or analysis.get("analysis_date")}) {gap} 天——'
-                f'快变系统应追"过去 48 小时/今天"再定稿，当前可能漏掉最新事件'
+                f'⚠️ 信息滞后：最新信源({pm.get("latest_source_date")})距分析基准({pm.get("as_of_date") or analysis.get("analysis_date")}) {gap} 天'
+                f'（当前节奏阈值 {lag_threshold} 天）——建议补查最新进展再定稿'
             )
     if pm.get('breaking_event_sweep_done') is False:
         warnings.append('⚠️ 未做突发事件扫描（定稿前未查"今天/过去 24-48 小时"重大事件）——可能漏掉改写诊断的最新进展')
@@ -246,12 +321,78 @@ def _parse_date(s):
         return None
 
 
-OBSIDIAN_DIR = Path('/Users/na/Library/Mobile Documents/iCloud~md~obsidian/Documents/System Pathology')
+_DEFAULT_OBSIDIAN_DIR = Path('/Users/na/Library/Mobile Documents/iCloud~md~obsidian/Documents/System Pathology')
+OBSIDIAN_DIR = Path(os.environ['SYSTEM_XRAY_OUTPUT_DIR']) if os.environ.get('SYSTEM_XRAY_OUTPUT_DIR') else _DEFAULT_OBSIDIAN_DIR
+
+
+def _norm_alias_key(name: str) -> str:
+    return re.sub(r'[\s_\-/:\\]+', '', (name or '').strip()).lower()
+
+
+def load_aliases() -> dict[str, str]:
+    """读取实体别名映射表 {alias: canonical_name}；缺失或损坏时安全返回空表。"""
+    if not ALIASES_PATH.exists():
+        return {}
+    try:
+        data = json.loads(ALIASES_PATH.read_text(encoding='utf-8'))
+        return data if isinstance(data, dict) else {}
+    except (json.JSONDecodeError, OSError):
+        return {}
+
+
+def register_alias(alias: str, canonical: str) -> str:
+    """登记一条实体别名映射并持久化到 aliases.json。"""
+    aliases = load_aliases()
+    aliases[alias.strip()] = canonical.strip()
+    ALIASES_PATH.parent.mkdir(parents=True, exist_ok=True)
+    ALIASES_PATH.write_text(json.dumps(aliases, ensure_ascii=False, indent=2), encoding='utf-8')
+    return str(ALIASES_PATH)
+
+
+def resolve_system_name(system_name: str) -> str:
+    """通过 aliases.json 及宽松空格/下划线归一解析规范实体名。"""
+    aliases = load_aliases()
+    if system_name in aliases:
+        return aliases[system_name]
+    target_norm = _norm_alias_key(system_name)
+    for k, v in aliases.items():
+        if _norm_alias_key(k) == target_norm:
+            return v
+    return system_name
+
+
+def _safe_dir_name(system_name: str) -> str:
+    return system_name.replace('/', '_').replace(' ', '_').replace(':', '_').replace('\\', '_')
 
 
 def _system_dir(system_name: str) -> Path:
-    safe = system_name.replace('/', '_').replace(' ', '_').replace(':', '_').replace('\\', '_')
-    return DATA_DIR / safe
+    canonical = resolve_system_name(system_name)
+    return DATA_DIR / _safe_dir_name(canonical)
+
+
+def _matching_system_dirs(system_name: str) -> list[Path]:
+    """查找规范目录、原名目录以及所有映射到同一规范名的别名/去空格同义目录（只读不改旧文件）。"""
+    if not DATA_DIR.exists():
+        return []
+    canonical = resolve_system_name(system_name)
+    aliases = load_aliases()
+    target_norms = {_norm_alias_key(system_name), _norm_alias_key(canonical)}
+    for k, v in aliases.items():
+        if _norm_alias_key(v) in target_norms or _norm_alias_key(k) in target_norms:
+            target_norms.add(_norm_alias_key(k))
+            target_norms.add(_norm_alias_key(v))
+
+    dirs: list[Path] = []
+    seen: set[Path] = set()
+    for candidate in (DATA_DIR / _safe_dir_name(canonical), DATA_DIR / _safe_dir_name(system_name)):
+        if candidate.exists() and candidate.is_dir() and candidate not in seen:
+            dirs.append(candidate)
+            seen.add(candidate)
+    for child in sorted(DATA_DIR.iterdir()):
+        if child.is_dir() and child not in seen and _norm_alias_key(child.name) in target_norms:
+            dirs.append(child)
+            seen.add(child)
+    return dirs
 
 
 def save_analysis(
@@ -297,23 +438,32 @@ def save_analysis(
     return str(filepath)
 
 
+def _collect_analysis_files(system_name: str) -> list[Path]:
+    files: list[Path] = []
+    for d in _matching_system_dirs(system_name):
+        for f in d.glob('*.json'):
+            if f.name == 'index.json':
+                continue
+            files.append(f)
+    files.sort(key=lambda p: (p.stem.replace('-', ''), p.name), reverse=True)
+    return files
+
+
 def load_latest(system_name: str) -> dict | None:
-    """加载最近一次分析结果。"""
-    system_dir = _system_dir(system_name)
-    if not system_dir.exists():
-        return None
-    files = sorted(system_dir.glob('*.json'), reverse=True)
+    """加载最近一次分析结果（自动跨规范名与别名目录聚合）。"""
+    files = _collect_analysis_files(system_name)
     if not files:
         return None
-    return json.loads(files[0].read_text())
+    return json.loads(files[0].read_text(encoding='utf-8'))
 
 
 def load_analysis(system_name: str, date_str: str) -> dict | None:
     """加载指定日期的分析结果。"""
-    filepath = _system_dir(system_name) / f'{date_str}.json'
-    if not filepath.exists():
-        return None
-    return json.loads(filepath.read_text())
+    norm_date = date_str.replace('-', '')
+    for f in _collect_analysis_files(system_name):
+        if f.stem == date_str or f.stem.replace('-', '').startswith(norm_date):
+            return json.loads(f.read_text(encoding='utf-8'))
+    return None
 
 
 def load_predictions(system_name: str) -> list[dict]:
@@ -449,8 +599,17 @@ def save_research_materials(
             lines.append(f'- {p}')
         lines.append('')
 
-    conf = research_brief.get('confidence', 'unknown')
-    rationale = research_brief.get('confidence_rationale', '')
+    pm = research_brief.get('process_metadata') if isinstance(research_brief.get('process_metadata'), dict) else {}
+    conf = (
+        research_brief.get('confidence')
+        or pm.get('confidence_label')
+        or 'unspecified'
+    )
+    rationale = (
+        research_brief.get('confidence_rationale')
+        or pm.get('confidence_rationale')
+        or ''
+    )
     lines += [
         '## 置信度评估',
         f'**等级：** {conf}',
@@ -471,8 +630,6 @@ _HTML_TEMPLATE = dedent("""\
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&display=swap');
-
   :root {{
     --blue-900: #0a2540;
     --blue-700: #1a3a5c;
@@ -482,13 +639,14 @@ _HTML_TEMPLATE = dedent("""\
     --red-600:  #dc2626;
     --amber-500:#f59e0b;
     --green-600:#16a34a;
+    --gray-50:  #f9fafb;
     --gray-100: #f3f4f6;
     --gray-200: #e5e7eb;
     --gray-300: #d1d5db;
     --gray-600: #4b5563;
     --gray-800: #1f2937;
-    --font-serif: 'Source Serif 4', 'Noto Serif SC', 'Georgia', serif;
-    --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-serif: 'Source Serif 4', 'Songti SC', 'Noto Serif CJK SC', 'STSong', 'Georgia', serif;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', sans-serif;
   }}
 
   * {{ margin: 0; padding: 0; box-sizing: border-box; }}
@@ -749,8 +907,11 @@ _HTML_TEMPLATE = dedent("""\
 
 
 def _esc(s) -> str:
-    """最小 HTML 转义。"""
-    return (str(s).replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;'))
+    """最小 HTML 转义（含双引号防属性注入）。"""
+    return (
+        str(s).replace('&', '&amp;').replace('<', '&lt;')
+        .replace('>', '&gt;').replace('"', '&quot;')
+    )
 
 
 def _tier_num(t) -> int:
@@ -766,8 +927,8 @@ _HAS_NUMBER = re.compile(r'\d')
 def _distinct_source_count(sources) -> int:
     if not isinstance(sources, list):
         return 0
-    return len({(s.get('url') or '').strip() for s in sources
-                if isinstance(s, dict) and (s.get('url') or '').strip()})
+    return len({normalize_url(s.get('url')) for s in sources
+                if isinstance(s, dict) and normalize_url(s.get('url'))})
 
 
 def _best_tier(sources) -> int:
@@ -836,9 +997,10 @@ def select_verification_sample(sources: list[dict], n: int = 3) -> list[dict]:
         if not isinstance(s, dict):
             continue
         url = (s.get('url') or '').strip()
-        if not url or url in seen:
+        norm = normalize_url(url)
+        if not norm or norm in seen:
             continue
-        seen.add(url)
+        seen.add(norm)
         tier = _tier_num(s.get('tier'))
         tier_score = {1: 3, 2: 2, 3: 1}.get(tier, 0)
         has_num = bool(_HAS_NUMBER.search((s.get('title') or '') + ' ' + (s.get('excerpt') or '')))
@@ -868,7 +1030,7 @@ def build_source_audit_html(sources: list[dict], verifications: list[dict] | Non
     vmap = {}
     for v in verifications or []:
         if isinstance(v, dict) and v.get('url'):
-            vmap[v['url'].strip()] = str(v.get('status', '')).lower()
+            vmap[normalize_url(v['url'])] = str(v.get('status', '')).lower()
     badge = {'confirmed': '✓核实', 'dead': '✗失效', 'mismatch': '⚠不符', 'unverifiable': '？未达'}
 
     buckets: dict[int, list[dict]] = {1: [], 2: [], 3: [], 9: []}
@@ -877,14 +1039,14 @@ def build_source_audit_html(sources: list[dict], verifications: list[dict] | Non
         if not isinstance(s, dict):
             continue
         url = (s.get('url') or '').strip()
-        key = url or (s.get('title') or '').strip()
+        key = normalize_url(url) or (s.get('title') or '').strip()
         if not key or key in seen:
             continue
         seen.add(key)
         buckets[_tier_num(s.get('tier'))].append(s)
 
     total = sum(len(v) for v in buckets.values())
-    n_verified = sum(1 for s in sum(buckets.values(), []) if (s.get('url') or '').strip() in vmap)
+    n_verified = sum(1 for s in sum(buckets.values(), []) if normalize_url(s.get('url')) in vmap)
     summary_extra = f'，已抽查核验 {n_verified} 条' if vmap else ''
     lines = [f'<details>', f'<summary>信源审计（{total} 条{summary_extra}，点击展开）</summary>', '<div class="content">']
     tier_titles = {1: 'T1 · 官方/一手', 2: 'T2 · 机构媒体/分析', 3: 'T3 · 社区/间接', 9: '未分级'}
@@ -898,9 +1060,10 @@ def build_source_audit_html(sources: list[dict], verifications: list[dict] | Non
             title = _esc(s.get('title') or '无标题')
             date = _esc(s.get('date') or '日期未知')
             url = (s.get('url') or '').strip()
+            norm = normalize_url(url)
             mark = ''
-            if url in vmap:
-                mark = f' <strong>[{badge.get(vmap[url], vmap[url])}]</strong>'
+            if norm in vmap:
+                mark = f' <strong>[{badge.get(vmap[norm], vmap[norm])}]</strong>'
             if url:
                 lines.append(f'<li><a href="{_esc(url)}">{title}</a> — {date}{mark}</li>')
             else:
@@ -1053,14 +1216,11 @@ def save_html_report(
 
 
 def list_analyses(system_name: str) -> list[dict]:
-    """列出该系统的所有历史分析记录摘要（按日期倒序）。"""
-    system_dir = _system_dir(system_name)
-    if not system_dir.exists():
-        return []
+    """列出该系统的所有历史分析记录摘要（按日期倒序，自动覆盖别名目录）。"""
     records = []
-    for f in sorted(system_dir.glob('*.json'), reverse=True):
+    for f in _collect_analysis_files(system_name):
         try:
-            data = json.loads(f.read_text())
+            data = json.loads(f.read_text(encoding='utf-8'))
             records.append({
                 'date':          data.get('analysis_date'),
                 'system_type':   data.get('system_type'),

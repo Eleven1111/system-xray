@@ -814,5 +814,69 @@
     },
     "outcome": "Full-scale invasion February 2022 — deterrence failed, warnings dismissed, off-ramps refused",
     "key_lesson": "When one side concludes its relative future only worsens (D4=1), preventive-war logic overrides deterrence; signals of resolve were read as bluff (D3=1) by both sides"
+  },
+  {
+    "name": "NVIDIA AI Compute Ecosystem (2024-2026)",
+    "system_type": "platform",
+    "time_snapshot": "2024-2026",
+    "scores": {
+      "D1": 4,
+      "D2": 4,
+      "D3": 4,
+      "D4": 5,
+      "D5": 4,
+      "D6": 2,
+      "D7": 4
+    },
+    "outcome": "Dominant AI compute moat (CUDA + NVLink + annual cadence) driving historic margins, while hyperscaler custom-ASIC pushback and TSMC/export-control concentration create acute external coupling risk",
+    "key_lesson": "Exceptional temporal renewal (D4=5) can coexist with dangerous foundry and customer-concentration coupling (D6=2); customers finance alternatives precisely when platform power peaks"
+  },
+  {
+    "name": "OpenAI Governance Restructuring (2023-2025)",
+    "system_type": "private_company",
+    "time_snapshot": "2023-2025",
+    "scores": {
+      "D1": 2,
+      "D2": 3,
+      "D3": 3,
+      "D4": 4,
+      "D5": 3,
+      "D6": 2,
+      "D7": 2
+    },
+    "outcome": "Board coup failed within 5 days; non-profit oversight restructured toward PBC while massive compute/capital commitments tightly coupled governance to hyperscaler and capital-market imperatives",
+    "key_lesson": "Formal veto power (non-profit board) collapses when decoupled from talent loyalty and capital/compute flows (D6+D7); structural boundaries must match resource reality"
+  },
+  {
+    "name": "US-China AI & Semiconductor Export Control Rivalry (2023-2026)",
+    "system_type": "relational",
+    "time_snapshot": "2023-2026",
+    "scores": {
+      "D1": 2,
+      "D2": 2,
+      "D3": 3,
+      "D4": 2,
+      "D5": 2,
+      "D6": 3,
+      "D7": 3
+    },
+    "outcome": "Iterative tightening of chip/EDA/lithography controls met by domestic substitution campaigns and grey-channel arbitrage; both sides converted commercial supply chains into security chokepoints",
+    "key_lesson": "Technology-control ratchets (D4=2) erode tacit commercial boundaries (D1=2) while accelerating indigenous workaround ecosystems that gradually reduce control leverage"
+  },
+  {
+    "name": "China Local State-Capital & LGFV Transition (2024-2026)",
+    "system_type": "government_agency",
+    "time_snapshot": "2024-2026",
+    "scores": {
+      "D1": 2,
+      "D2": 2,
+      "D3": 2,
+      "D4": 3,
+      "D5": 3,
+      "D6": 2,
+      "D7": 2
+    },
+    "outcome": "Central debt-swap packages stabilized near-term default risk while local fiscal/industrial-fund mandates struggled between political KPI targets and commercial return discipline",
+    "key_lesson": "Soft budget constraints (D1=2) paired with top-down KPI incentives (D2=2) shift financial risk from land finance into state industrial funds without resolving capital-allocation feedback (D3=2)"
   }
 ]

@@ -95,8 +95,8 @@ claim_source: {"title": "...", "url": "...", "tier": 2}
 ```
 
 **工作流程：**
-1. 用 WebSearch 查找该数据点的 **T1 一手来源**（政府统计、央行公报、企业财报、学术数据集）
-2. **仅在同时满足两个条件时**才使用 WebFetch：(a) 已找到一手来源 URL；(b) 待验证的是具体数值/百分比/日期
+1. 用联网检索查找该数据点的 **T1 一手来源**（政府统计、央行公报、企业财报、学术数据集）
+2. 找到一手来源 URL 后，用 `python3 -m agent.agent --fetch "<URL>"`（优先 `defuddle`）提取原文核对具体数值/百分比/日期/口径
 3. 对比 claim_source 引用的数值与一手来源的数值
 4. 记录任何偏差（数值不同、口径不同、时间窗口不同、方法论差异）
 
@@ -140,17 +140,15 @@ prediction: {
 }
 ```
 
-**⏳ 时序规则（关键，必须遵守）：** 一条"X 持续到 `time_horizon`"的预测，在 horizon 到期**之前不可能判 `confirmed`**——因为在那天之前条件随时还能破。到期前只有三种合法结论：
-- `falsified`：falsification_condition **已经**发生（提前证伪任何时候都合法）
-- `on_track`：当前证据与预测一致、但窗口未到，**不算证实**
-- `pending`：尚无决定性证据
-**只有当 today ≥ time_horizon 且条件成立**，才可判 `confirmed`。先比较 today 与 time_horizon，再决定能否用 confirmed。
+**⏳ 时序规则（对称，必须遵守）：** 先看预测的 `event_type`（未标注时默认 `persistence`）：
+- **持续型 (`persistence`)** — "X 持续到 `time_horizon`"：到期前**禁止判 `confirmed`**（只能 `falsified` / `on_track` / `pending`）；仅当 `today >= time_horizon` 且持续成立才可判 `confirmed`。
+- **发生型 (`occurrence`)** — "X 在 `time_horizon` 前发生"：只要已发生即可提前判 `confirmed`；到期前**禁止判 `falsified`**（未到期随时可能发生，只能 `on_track` / `pending`）。
 
 **工作流程：**
-1. 用 WebSearch 搜索与 `falsification_condition` 和 `trigger_indicator` 相关的**最新**事件（含"今天/过去 48 小时"）
-2. 先看 `time_horizon` 是否已过：未过 → 最多 `on_track`/`falsified`/`pending`，**禁用 confirmed**
-3. 已被证伪 → 记录具体证伪事件和信源
-4. 评估当前证据对成立概率的影响方向（updated_probability）
+1. 联网搜索与 `falsification_condition` 和 `trigger_indicator` 相关的**最新**事件（含过去 48 小时）
+2. 先核对 `event_type` 与 `today` vs `time_horizon`，严守上方对称时序规则
+3. 若已证伪/已发生，记录具体事件与一手信源原文
+4. 评估当前证据对成立概率的影响方向（`updated_probability`）
 
 **输出 schema：**
 ```json
