@@ -324,3 +324,22 @@ def test_analogy_cases_has_55_cases_including_modern_2024_2026_anchors():
     assert 'NVIDIA AI Compute Ecosystem (2024-2026)' in names
     assert 'OpenAI Governance Restructuring (2023-2025)' in names
     assert 'US-China AI & Semiconductor Export Control Rivalry (2023-2026)' in names
+
+
+def test_security_and_nested_callout_in_exec_summary(tmp_path):
+    from agent.store.db import build_source_audit_html, save_html_report
+    from agent.tools.render_html import compile_report_body
+
+    # 1. Nested callout inside exec-summary must NOT pull radar chart inside exec-summary
+    md = "## 执行摘要\n\n> [!WARNING] 关键警示\n\n摘要正文。\n\n## 下一章\n\n正文。\n"
+    body = compile_report_body(md, analysis={'dimension_scores': {'D1': 3, 'D2': 3, 'D3': 3, 'D4': 3, 'D5': 3, 'D6': 3, 'D7': 3}})
+    assert body.index('</div><!-- /exec-summary -->') < body.index('<div class="radar-container">')
+
+    # 2. Non-http href blocked in source audit & title escaped in save_html_report
+    audit = build_source_audit_html([{'title': 'Bad', 'url': 'javascript:alert(1)', 'tier': 3}])
+    assert 'href="javascript:' not in audit
+    out = save_html_report('Sys', 'platform', '<p>ok</p>', date_str='2026-12-01',
+                           output_dir=tmp_path, title='<script>x</script>')
+    html = Path(out).read_text(encoding='utf-8')
+    assert '<script>x</script>' not in html
+    assert '&lt;script&gt;x&lt;/script&gt;' in html

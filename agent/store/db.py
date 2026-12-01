@@ -1064,8 +1064,10 @@ def build_source_audit_html(sources: list[dict], verifications: list[dict] | Non
             mark = ''
             if norm in vmap:
                 mark = f' <strong>[{badge.get(vmap[norm], vmap[norm])}]</strong>'
-            if url:
+            if url and url.lower().startswith(('http://', 'https://')):
                 lines.append(f'<li><a href="{_esc(url)}">{title}</a> — {date}{mark}</li>')
+            elif url:
+                lines.append(f'<li>{title} — {date}{mark}（已拦截非 HTTP 链接）</li>')
             else:
                 lines.append(f'<li>{title} — {date}（无 URL）</li>')
         lines.append('</ul>')
@@ -1206,9 +1208,9 @@ def save_html_report(
 
     display_title = title or f'{system_name} — 系统诊断报告'
     html = _HTML_TEMPLATE.format(
-        title=display_title,
-        date=date_str,
-        system_type=system_type,
+        title=_esc(display_title),
+        date=_esc(date_str),
+        system_type=_esc(system_type),
         body=report_body_html,
     )
     filepath.write_text(html, encoding='utf-8')

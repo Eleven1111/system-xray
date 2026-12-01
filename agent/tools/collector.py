@@ -198,13 +198,14 @@ class _SimpleHTMLText(HTMLParser):
             self.text_parts.append(cleaned)
 
 
-def _fetch_via_defuddle(url: str, timeout: int) -> dict | None:
-    if not shutil.which('defuddle'):
+def _parse_html_via_defuddle(html_text: str, timeout: int) -> dict | None:
+    """将已过 SSRF 重定向校验的 HTML 通过 stdin 喂给 defuddle，杜绝外部进程绕过 3xx 校验。"""
+    if not shutil.which('defuddle') or not html_text:
         return None
     try:
         proc = subprocess.run(
-            ['defuddle', 'parse', url, '--json', '--md', '-u', _DEFAULT_UA],
-            capture_output=True, text=True, timeout=timeout, check=False,
+            ['defuddle', 'parse', '-', '--json', '--md'],
+            input=html_text, capture_output=True, text=True, timeout=timeout, check=False,
         )
     except (subprocess.TimeoutExpired, OSError):
         return None
@@ -234,18 +235,18 @@ def _fetch_via_urllib(url: str, timeout: int) -> dict:
         status = 'dead' if exc.code in (404, 410) else 'paywall_or_blocked'
         return {
             'status': status, 'http_status': exc.code, 'final_url': url,
-            'method': 'urllib', 'title': '', 'text': '', 'error': f'HTTP {exc.code}',
+            'method': 'urllib', 'title': '', 'text': '', 'raw_html': '', 'error': f'HTTP {exc.code}',
         }
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         return {
             'status': 'unverifiable', 'http_status': None, 'final_url': url,
-            'method': 'urllib', 'title': '', 'text': '', 'error': str(exc),
+            'method': 'urllib', 'title': '', 'text': '', 'raw_html': '', 'error': str(exc),
         }
 
     if 'pdf' in ctype or 'octet-stream' in ctype:
         return {
             'status': 'unverifiable', 'http_status': http_status, 'final_url': final_url,
-            'method': 'urllib', 'title': '', 'text': '', 'error': f'binary content ({ctype})',
+            'method': 'urllib', 'title': '', 'text': '', 'raw_html': '', 'error': f'binary content ({ctype})',
         }
     decoded = raw.decode('utf-8', errors='replace')
     parser = _SimpleHTMLText()
@@ -255,13 +256,14 @@ def _fetch_via_urllib(url: str, timeout: int) -> dict:
     return {
         'status': 'ok' if (title or text) else 'unverifiable',
         'http_status': http_status, 'final_url': final_url,
-        'method': 'urllib', 'title': title, 'text': text, 'error': '',
+        'method': 'urllib', 'title': title, 'text': text, 'raw_html': decoded, 'error': '',
     }
 
 
 def fetch_page(url: str, timeout: int = 15, max_chars: int = 4000) -> dict:
     """
-    安全抓取单个公开 URL 的干净正文。返回结构化 dict，不虚构正文。
+    安全抓取单个公开 URL 的干净正文：先经 SSRF + 3xx 重定向校验拉取 HTML，
+    再用 defuddle（stdin 模式）提纯 Markdown，失败则回退到内置 HTML 文本提取器。
     """
     canonical = normalize_url(url)
     ok, reason = check_url_safety(url)
@@ -273,17 +275,19 @@ def fetch_page(url: str, timeout: int = 15, max_chars: int = 4000) -> dict:
             'char_count': 0, 'error': reason,
         }
 
-    defuddle_res = _fetch_via_defuddle(url, timeout=timeout)
-    if defuddle_res is not None:
-        text = defuddle_res['text'][:max_chars]
-        return {
-            'url': url, 'canonical_url': canonical, 'final_url': url,
-            'status': 'ok', 'http_status': 200, 'method': 'defuddle',
-            'title': defuddle_res['title'], 'text': text,
-            'char_count': len(text), 'error': '',
-        }
-
     ur = _fetch_via_urllib(url, timeout=timeout)
+    if ur['status'] == 'ok' and ur.get('raw_html'):
+        defuddle_res = _parse_html_via_defuddle(ur['raw_html'], timeout=timeout)
+        if defuddle_res is not None:
+            text = defuddle_res['text'][:max_chars]
+            return {
+                'url': url, 'canonical_url': canonical,
+                'final_url': ur.get('final_url', url),
+                'status': 'ok', 'http_status': ur.get('http_status'),
+                'method': 'defuddle', 'title': defuddle_res['title'] or ur.get('title', ''),
+                'text': text, 'char_count': len(text), 'error': '',
+            }
+
     text = (ur.get('text') or '')[:max_chars]
     return {
         'url': url, 'canonical_url': canonical,

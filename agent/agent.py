@@ -168,12 +168,12 @@ def cmd_triage_claims(args):
 
 
 def cmd_verify_plan(args):
-    """从 Brief JSON 选出最该 WebFetch 抽查的信源，输出核验清单（供 Orchestrator 执行）。"""
+    """从 Brief JSON 选出最该联网抽查的信源，输出核验清单（推荐直接改跑 --verify-sources）。"""
     brief = json.loads(_read_payload(args.input))
     sources = brief.get('sources', brief) if isinstance(brief, dict) else brief
     n = args.sample if args.sample else 3
     sample = select_verification_sample(sources, n=n)
-    print(f'# 信源核验清单（{len(sample)} 条，请逐条 WebFetch 核验：URL 可达？标题/数字与所述一致？）')
+    print(f'# 信源核验清单（{len(sample)} 条；建议直接运行 --verify-sources 执行真实联网核验）')
     for i, s in enumerate(sample, 1):
         print(f'{i}. [T{s["tier"]}] {s["title"]}\n   {s["url"]}\n   原因：{s["reason"]}')
     print('\n# 核验后，把结果按 [{"url","status":"confirmed|dead|mismatch|unverifiable","note"}] '

@@ -152,7 +152,7 @@ def markdown_to_html(md_text: str, drop_first_h1: bool = True) -> str:
     def _close_exec():
         nonlocal in_exec_summary
         if in_exec_summary:
-            out.append('</div>')
+            out.append('</div><!-- /exec-summary -->')
             in_exec_summary = False
 
     while i < len(lines):
@@ -276,15 +276,11 @@ def compile_report_body(
     scores = analysis.get('dimension_scores')
     if isinstance(scores, dict) and scores:
         radar_block = f'<div class="radar-container">\n{build_radar_svg(scores)}\n</div>'
-        marker = '</div>'
-        exec_idx = body.find('<div class="exec-summary">')
-        if exec_idx != -1:
-            end_idx = body.find(marker, exec_idx)
-            if end_idx != -1:
-                insert_at = end_idx + len(marker)
-                body = body[:insert_at] + '\n' + radar_block + '\n' + body[insert_at:]
-            else:
-                body = radar_block + '\n' + body
+        sentinel = '</div><!-- /exec-summary -->'
+        end_idx = body.find(sentinel)
+        if end_idx != -1:
+            insert_at = end_idx + len(sentinel)
+            body = body[:insert_at] + '\n' + radar_block + '\n' + body[insert_at:]
         else:
             body = radar_block + '\n' + body
 
