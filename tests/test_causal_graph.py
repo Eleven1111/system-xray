@@ -122,26 +122,16 @@ def test_leverage_point_is_most_looped_dim():
     assert ranked[0]['loop_count'] == 2
 
 
-# ── propagate_intervention ──
+# ── cross_check_prescriptions (v3.0 纯拓扑一跳冲突检测，无拍脑袋小数衰减) ──
 
-def test_propagation_follows_sign_and_strength():
-    from agent.tools.causal_graph import propagate_intervention
-    # D2 改善 → D3 改善(0.6) → D5 恶化(0.6 * -0.6 = -0.36)
-    edges = [_e('D2', 'D3', '+', 'strong'), _e('D3', 'D5', '-', 'strong')]
-    eff = propagate_intervention(edges, 'D2', 1.0)
-    assert eff['D2'] == 1.0
-    assert eff['D3'] == 0.6
-    assert eff['D5'] == -0.36
+def test_prescription_direct_effects_sign_without_numeric_attenuation():
+    from agent.tools.causal_graph import cross_check_prescriptions
+    edges = [_e('D2', 'D3', '+', 'strong'), _e('D2', 'D5', '-', 'weak')]
+    result = cross_check_prescriptions([{'title': '改革激励', 'target_dimension': 'D2'}], edges)
+    effects = {e['dim']: e['direction'] for e in result['per_prescription'][0]['direct_effects']}
+    assert effects == {'D2': '+', 'D3': '+', 'D5': '-'}
+    assert 'aggregate_effects' not in result
 
-
-def test_propagation_does_not_revisit_nodes():
-    from agent.tools.causal_graph import propagate_intervention
-    edges = [_e('D2', 'D3'), _e('D3', 'D2')]
-    eff = propagate_intervention(edges, 'D2', 1.0)
-    assert eff['D2'] == 1.0   # 回路不放大自身（单路径不重访）
-
-
-# ── cross_check_prescriptions ──
 
 def test_prescription_conflict_detected():
     from agent.tools.causal_graph import cross_check_prescriptions

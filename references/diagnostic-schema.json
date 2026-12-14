@@ -1,9 +1,8 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "title": "SystemXrayAnalysisRecord",
-  "description": "Unified runtime schema for system-xray v2.0 analyses — strictly aligned with agent/store/db.py validate_analysis().",
+  "description": "Unified runtime schema for system-xray v3.0 — strictly aligned with agent/store/db.py validate_analysis().",
   "type": "object",
-  "required": ["dimension_scores"],
   "properties": {
     "system_name": { "type": "string" },
     "system_type": {
@@ -11,20 +10,24 @@
       "enum": ["geopolitical", "government_agency", "public_company", "private_company", "market", "platform", "relational"]
     },
     "analysis_date": { "type": "string" },
-    "output_mode": { "type": "string", "enum": ["full", "brief"] },
-    "overall_score": { "type": "number", "minimum": 1, "maximum": 5 },
+    "output_mode": {
+      "type": "string",
+      "enum": ["full", "brief", "focused", "update"],
+      "default": "full"
+    },
+    "overall_score": { "type": ["number", "null"], "minimum": 1, "maximum": 5 },
     "dimension_scores": {
       "type": "object",
       "minProperties": 1,
       "additionalProperties": false,
       "properties": {
-        "D1": { "type": "number", "minimum": 1, "maximum": 5 },
-        "D2": { "type": "number", "minimum": 1, "maximum": 5 },
-        "D3": { "type": "number", "minimum": 1, "maximum": 5 },
-        "D4": { "type": "number", "minimum": 1, "maximum": 5 },
-        "D5": { "type": "number", "minimum": 1, "maximum": 5 },
-        "D6": { "type": "number", "minimum": 1, "maximum": 5 },
-        "D7": { "type": "number", "minimum": 1, "maximum": 5 }
+        "D1": { "type": ["number", "null"], "minimum": 1, "maximum": 5 },
+        "D2": { "type": ["number", "null"], "minimum": 1, "maximum": 5 },
+        "D3": { "type": ["number", "null"], "minimum": 1, "maximum": 5 },
+        "D4": { "type": ["number", "null"], "minimum": 1, "maximum": 5 },
+        "D5": { "type": ["number", "null"], "minimum": 1, "maximum": 5 },
+        "D6": { "type": ["number", "null"], "minimum": 1, "maximum": 5 },
+        "D7": { "type": ["number", "null"], "minimum": 1, "maximum": 5 }
       }
     },
     "dimension_evidence": {
@@ -53,7 +56,7 @@
         "type": "object",
         "required": ["claim", "loads", "sources"],
         "properties": {
-          "claim": { "type": "string" },
+          "claim": { "type": "string", "minLength": 1 },
           "claim_type": {
             "type": "string",
             "enum": [
@@ -70,6 +73,7 @@
               "type": "object",
               "properties": {
                 "url": { "type": "string" },
+                "quote": { "type": "string" },
                 "tier": { "type": ["integer", "string"] },
                 "date": { "type": ["string", "null"] }
               }
@@ -97,6 +101,26 @@
       "type": "array",
       "items": { "$ref": "#/definitions/prediction" }
     },
+    "previous_prediction_verifications": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["verification_result"],
+        "properties": {
+          "id": { "type": "string" },
+          "prediction": { "type": "string" },
+          "event_type": { "type": "string", "enum": ["persistence", "occurrence"] },
+          "time_horizon": { "type": "string" },
+          "original_confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "updated_probability": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "verification_result": {
+            "type": "string",
+            "enum": ["confirmed", "falsified", "on_track", "pending", "inconclusive"]
+          },
+          "note": { "type": "string" }
+        }
+      }
+    },
     "source_verification": {
       "type": "array",
       "items": {
@@ -108,6 +132,7 @@
           "status": { "type": "string", "enum": ["confirmed", "dead", "mismatch", "unverifiable"] },
           "http_status": { "type": ["integer", "null"] },
           "method": { "type": "string" },
+          "liveness_only": { "type": "boolean" },
           "note": { "type": "string" }
         }
       }
@@ -133,6 +158,7 @@
       "type": "object",
       "required": ["prediction", "falsification_condition", "time_horizon", "confidence", "dimension_link", "source_step"],
       "properties": {
+        "id": { "type": "string" },
         "prediction": { "type": "string" },
         "falsification_condition": { "type": "string" },
         "time_horizon": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },

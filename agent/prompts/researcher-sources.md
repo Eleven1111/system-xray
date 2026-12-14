@@ -1,6 +1,6 @@
 # Researcher 本地语言信源分级表
 
-本文件按语言分节。Orchestrator 在派发 Researcher 时，**只粘贴该批次 `lang` 字段涉及的语言节**，附在 `researcher-base.md` 之后。批次的 `lang` 由 `group_into_batches` 标注。
+本文件按语言分节。Orchestrator 在派发多语种调查员时，**只粘贴 `--queries-only` 检测到的 `detected_languages` 对应语言节**，附在 `researcher-base.md` 之后。
 
 ---
 

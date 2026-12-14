@@ -202,7 +202,7 @@ def test_cli_save_html_handles_tricky_payload(tmp_path):
     )
     out_dir = tmp_path / 'obsidian'
     # save_html_report 默认写 OBSIDIAN_DIR；这里直接调函数验证 payload 安全
-    from agent.store.db import save_html_report
+    from agent.tools.render_html import save_html_report
     path = save_html_report('诡异系统', 'public_company', tricky,
                             date_str='2026-01-01', output_dir=out_dir, title='测试标题')
     html = Path(path).read_text(encoding='utf-8')
@@ -214,7 +214,7 @@ def test_cli_save_html_handles_tricky_payload(tmp_path):
 # ── P1: build_source_audit_html ──
 
 def test_build_audit_itemizes_urls_by_tier():
-    from agent.store.db import build_source_audit_html
+    from agent.tools.render_html import build_source_audit_html
     sources = [
         {'title': '官方公告', 'url': 'https://gov.example/a', 'tier': 1, 'date': '2026-05-01'},
         {'title': '路透报道', 'url': 'https://reuters.com/b', 'tier': 'T2', 'date': '2026-05-02'},
@@ -229,7 +229,7 @@ def test_build_audit_itemizes_urls_by_tier():
 
 
 def test_build_audit_dedupes_and_escapes():
-    from agent.store.db import build_source_audit_html
+    from agent.tools.render_html import build_source_audit_html
     sources = [
         {'title': 'A & <b>', 'url': 'https://e/x', 'tier': 1, 'date': '2026-01-01'},
         {'title': '重复', 'url': 'https://e/x', 'tier': 1, 'date': '2026-01-01'},  # 同 URL 去重
@@ -253,7 +253,7 @@ def test_process_warnings_flags_skipped_ach_and_round2():
     a['process_metadata'] = {'ach_run': False, 'round2_triggered': True, 'round2_run': False,
                              'source_verification_done': True}
     w = process_warnings(a)
-    assert any('ACH' in x for x in w)
+    assert any('竞争假说检验' in x for x in w)
     assert any('Round2' in x for x in w)
 
 
@@ -380,15 +380,15 @@ def test_select_verification_sample_dedups_and_limits():
 
 
 def test_build_audit_annotates_verification_badges():
-    from agent.store.db import build_source_audit_html
+    from agent.tools.render_html import build_source_audit_html
     sources = [{'title': 'A', 'url': 'https://e/1', 'tier': 1, 'date': '2026-05-01'},
                {'title': 'B', 'url': 'https://e/2', 'tier': 2, 'date': '2026-05-02'}]
     verifications = [{'url': 'https://e/1', 'status': 'confirmed'},
                      {'url': 'https://e/2', 'status': 'dead'}]
     html = build_source_audit_html(sources, verifications=verifications)
-    assert '✓核实' in html
+    assert '✓链接可达' in html
     assert '✗失效' in html
-    assert '已抽查核验 2 条' in html
+    assert '已探活抽查 2 条' in html
 
 
 def test_process_warnings_verification_claimed_without_records():
@@ -421,7 +421,7 @@ def test_process_warnings_verification_field_omitted_warns_not_run():
                                for d in ['D1', 'D2', 'D3', 'D4', 'D5', 'D6', 'D7']}
     a['process_metadata'] = {'ach_run': True}  # 无 source_verification_done 字段
     w = process_warnings(a)
-    assert any('信源核验门控' in x and '未执行' in x for x in w)
+    assert any('信源探活抽查' in x and '未执行' in x for x in w)
 
 
 # ── 综述类错误：claims ledger triage + 独立复核告警 ──

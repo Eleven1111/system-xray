@@ -132,10 +132,10 @@ def test_early_month_rolling_30_day_window_and_january_rollover():
 
 
 def test_d7_perspective_labels_all_localized_and_modern_keywords():
-    from agent.tools.query_generator import PERSPECTIVE_LABELS, PERSPECTIVE_MATRIX, detect_languages
-    for stype, items in PERSPECTIVE_MATRIX.items():
-        for key, _, _, tpl in items:
-            assert key in PERSPECTIVE_LABELS, f'Missing Chinese label for {stype}.{key}'
+    from agent.tools.query_generator import SEED_PERSPECTIVES, detect_languages
+    for stype, items in SEED_PERSPECTIVES.items():
+        for key, label, _, _, tpl in items:
+            assert label and key, f'Missing label for {stype}.{key}'
             assert 'G2 OR Capterra' not in tpl
     assert 'fa' in detect_languages('Pezeshkian nuclear policy')
     assert 'ja' in detect_languages('Ishiba cabinet BOJ policy')
@@ -194,7 +194,8 @@ def test_occurrence_prediction_allows_early_confirm_blocks_early_falsify():
 
 
 def test_url_dedup_collapses_tracking_variants_in_db_and_triage():
-    from agent.store.db import _distinct_source_count, build_source_audit_html
+    from agent.store.db import _distinct_source_count
+    from agent.tools.render_html import build_source_audit_html
     sources = [
         {'title': 'A', 'url': 'https://www.reuters.com/news/1?utm_source=tw', 'tier': 2, 'date': '2026-11-01'},
         {'title': 'A', 'url': 'https://reuters.com/news/1/', 'tier': 2, 'date': '2026-11-01'},
@@ -202,7 +203,7 @@ def test_url_dedup_collapses_tracking_variants_in_db_and_triage():
     assert _distinct_source_count(sources) == 1
     html = build_source_audit_html(sources, verifications=[{'url': 'https://reuters.com/news/1', 'status': 'confirmed'}])
     assert '信源审计（1 条' in html
-    assert '✓核实' in html
+    assert '✓链接可达' in html
 
 
 def test_entity_alias_merges_split_directories_and_confidence_fallback(tmp_path, monkeypatch):
@@ -300,7 +301,7 @@ def test_render_html_escapes_xss_and_embeds_radar_predictions_audit(tmp_path, mo
     assert '↓]' not in html and '→]' not in html
     assert 'callout-red' in html
     assert '发生型' in html and 'prediction-card' in html
-    assert '✓核实' in html and '<details>' in html
+    assert '✓链接可达' in html and '<details>' in html
     assert 'fonts.googleapis.com' not in html
     assert Path(res['md_path']).exists()
     assert Path(res['materials_path']).exists()
@@ -329,8 +330,7 @@ def test_analogy_cases_has_55_cases_including_modern_2024_2026_anchors():
 
 
 def test_security_and_nested_callout_in_exec_summary(tmp_path):
-    from agent.store.db import build_source_audit_html, save_html_report
-    from agent.tools.render_html import compile_report_body
+    from agent.tools.render_html import build_source_audit_html, compile_report_body, save_html_report
 
     # 1. Nested callout inside exec-summary must NOT pull radar chart inside exec-summary
     md = "## 执行摘要\n\n> [!WARNING] 关键警示\n\n摘要正文。\n\n## 下一章\n\n正文。\n"

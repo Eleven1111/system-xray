@@ -6,8 +6,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 
-def test_dimension_labels_has_d7_in_db():
-    from agent.store.db import _DIMENSION_LABELS
+def test_dimension_labels_has_d7_in_render():
+    from agent.tools.render_html import _DIMENSION_LABELS
     assert 'D7' in _DIMENSION_LABELS
     assert _DIMENSION_LABELS['D7'] == '权力结构'
 
@@ -19,7 +19,7 @@ def test_dimension_labels_has_d7_in_compare():
 
 
 def test_radar_svg_seven_dimensions():
-    from agent.store.db import build_radar_svg
+    from agent.tools.render_html import build_radar_svg
     scores = {'D1': 3, 'D2': 4, 'D3': 2, 'D4': 5, 'D5': 3, 'D6': 4, 'D7': 3}
     svg = build_radar_svg(scores)
     assert '<svg' in svg
@@ -28,7 +28,7 @@ def test_radar_svg_seven_dimensions():
 
 
 def test_radar_svg_six_dimensions_still_works():
-    from agent.store.db import build_radar_svg
+    from agent.tools.render_html import build_radar_svg
     scores = {'D1': 3, 'D2': 4, 'D3': 2, 'D4': 5, 'D5': 3, 'D6': 4}
     svg = build_radar_svg(scores)
     assert '<svg' in svg
@@ -36,7 +36,7 @@ def test_radar_svg_six_dimensions_still_works():
 
 
 def test_radar_svg_polygon_count():
-    from agent.store.db import build_radar_svg
+    from agent.tools.render_html import build_radar_svg
     scores = {'D1': 3, 'D2': 4, 'D3': 2, 'D4': 5, 'D5': 3, 'D6': 4, 'D7': 3}
     svg = build_radar_svg(scores)
     # 5 grid polygons + 1 data polygon = 6
@@ -150,7 +150,7 @@ def test_danger_zone_enron_signature():
     r = detect_danger_zones({'D1': 3, 'D2': 2, 'D3': 3, 'D4': 3, 'D5': 1, 'D6': 3, 'D7': 3})
     keys = {d['key'] for d in r['danger_zones']}
     assert 'legitimacy_incentive_collapse' in keys
-    assert '🛑' in r['summary']
+    assert '先验提示' in r['summary']
 
 
 def test_danger_zone_multiple_hits():
@@ -192,26 +192,21 @@ def test_relational_queries_generated():
     from agent.tools.query_generator import generate_queries
     r = generate_queries('Iran-US-Israel conflict', 'relational', date_str='20260611')
     keys = {p['perspective'] for p in r['perspectives']}
-    # 关系系统核心视角：升级/缓和/红线/威慑/第三方
-    assert {'escalation_events', 'deescalation_diplomacy', 'parties_official',
-            'military_balance', 'third_party_mediators'} <= keys
-    # 'iran' 关键词应触发波斯语本地视角（复用 geopolitical 的语言节）
+    # v3.0 关系系统通用互动视角（不硬绑定纯军事模板）
+    assert {'interaction_friction', 'coordination_offramp', 'parties_official',
+            'leverage_dependency', 'third_party_context'} <= keys
+    # 'iran' 关键词应触发波斯语本地视角
     assert 'fa' in r['detected_languages']
     assert any(p['perspective'].startswith('fa_') for p in r['perspectives'])
 
 
-def test_relational_escalation_deescalation_batched_together():
-    # 升级与缓和是同一互动的两面，必须同批派发给同一 Researcher
-    from agent.tools.query_generator import generate_queries, group_into_batches
-    r = generate_queries('India Pakistan standoff', 'relational', date_str='20260611')
-    batches = group_into_batches(r)
-    for b in batches:
-        keys = {p['perspective'] for p in b['perspectives']}
-        if 'escalation_events' in keys:
-            assert 'deescalation_diplomacy' in keys
-            break
-    else:
-        raise AssertionError('escalation_events 未出现在任何批次')
+def test_relational_works_for_commercial_ecosystem_rivalry():
+    from agent.tools.query_generator import generate_queries
+    r = generate_queries('Apple App Store vs Developers', 'relational', date_str='20260611')
+    queries = ' '.join(p['query'] for p in r['perspectives'])
+    assert 'military balance' not in queries
+    assert 'UN resolution' not in queries
+    assert 'leverage' in queries or 'dispute' in queries
 
 
 def test_relational_chinese_perspectives_available():

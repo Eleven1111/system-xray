@@ -87,21 +87,21 @@ system-xray/
 │   │   ├── researcher-sources.md     # 6 种本地语言信源分级表
 │   │   └── researcher-modes.md       # Round 2 补查与对抗式 fact_check 模式
 │   ├── store/
-│   │   └── db.py                     # 持久化、aliases 归一化、结构校验、按类型时效告警、SVG 雷达图
+│   │   └── db.py                     # 原子版本化持久化、aliases 归一化、v3 硬校验、跨期未决预测账本
 │   └── tools/
-│       ├── collector.py              # SSRF 安全抓取、URL 归一化去重、真实联网 verify_sources
-│       ├── query_generator.py        # 7 类系统 + 6 语种双语实体查询 + 月初滚动窗口
-│       ├── render_html.py            # 确定性 Markdown → 离线 Brookings HTML 编译器 + export_bundle
-│       ├── history_compare.py        # 跨期对比、欧氏类比、occurrence/persistence 预测校准、危险区
-│       ├── ach_score.py              # 启发式 ACH 排序（含单源反证防误杀提示）
-│       └── causal_graph.py           # 启发式反馈回路与图结构中心性辅助
+│       ├── collector.py              # SSRF 安全抓取（HTML/PDF）、分段读取、本地 PDF 页码提取、链接探活
+│       ├── query_generator.py        # 双语实体别名触发、月初滚动窗口、一手信源目录与轻量种子查询
+│       ├── render_html.py            # 展示层全集（HTML/CSS/SVG 雷达图/链接探活审计）+ 原子 export_bundle
+│       ├── history_compare.py        # 跨期对比、同类型可选类比、对称预测校准（含 inconclusive）、分型风险先验
+│       ├── ach_score.py              # 可选启发式 ACH 排序（含全假说鉴别力与 untestable 置底）
+│       └── causal_graph.py           # 可选启发式拓扑闭环与一跳处方方向冲突检查
 ├── references/
 │   ├── workflow-and-templates.md     # 七维检查表、关系系统重诠释与理论工具箱
-│   ├── scoring-calibration.md        # 7 类系统 × 7 维度 1-5 分锚点案例
-│   ├── research-protocol.md          # 分系统类型与多语种采集协议
+│   ├── scoring-calibration.md        # 7 类系统 × 7 维度 1-5 分锚点案例（支持 null 未知）
+│   ├── research-protocol.md          # 统一 T1–T3 分级与多语种采集协议
 │   ├── question-banks.md             # 内部人访谈问题库
-│   ├── analogy-cases.json            # 55 个校准历史案例（含 2024-2026 现代锚点）
-│   └── diagnostic-schema.json        # 与运行时完全对齐的 JSON Schema
+│   ├── analogy-cases.json            # 55 个校准历史案例（可选参考）
+│   └── diagnostic-schema.json        # 与 v3.0 db.py validate_analysis() 严格对齐的 JSON Schema
 └── tests/                            # 单元、端到端与变异检查测试套件
 ```
 

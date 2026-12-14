@@ -525,9 +525,11 @@ Each score level is anchored to observable, verifiable characteristics.
 
 ---
 
-## Cross-Reference: When Scores Interact
+## Cross-Reference: Structural Risk Priors (Verification Prompts Only)
 
-**High-confidence danger zones** (patterns that reliably predict catastrophic failure):
+> **Epistemic boundary**: The combinations below are **structural verification prompts** (to check whether an underlying mechanism exists), **not** high-confidence predictive verdicts. Never cite a signature hit as independent evidence for the scores that triggered it. For `relational` systems, use the relational-specific priors in `history_compare.py` (do not apply entity-only signatures such as `succession_crisis_cascade`).
+
+**Entity-system risk priors** (verify against independent mechanism evidence):
 
 | Pattern | Dimensional Signature | Historical Examples |
 |---------|----------------------|---------------------|

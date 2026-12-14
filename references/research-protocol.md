@@ -49,11 +49,10 @@ Search queries (run all, pick most informative results):
 5. "[Company] antitrust OR regulatory investigation"
 ```
 
-**Credibility ranking for sources:**
-- Tier 1 (high): SEC filings, audited financials, regulatory orders, court records
-- Tier 2 (medium): Bloomberg/FT/WSJ analysis, analyst reports, earnings transcripts
-- Tier 3 (low): Press releases, company blog, CEO interviews
-- Tier 4 (signal only): Glassdoor, Reddit, Twitter/X, anonymous leaks
+**Credibility ranking for sources (Unified T1–T3):**
+- **T1 (primary/official)**: SEC/exchange filings, audited financials, regulatory orders, court records, official communiqués
+- **T2 (institutional/media)**: Bloomberg/FT/WSJ/Caixin analysis, analyst reports, earnings transcripts, authoritative think tanks
+- **T3 (signal/indirect)**: Press releases/PR claims, Glassdoor, Reddit, Twitter/X, forums, anonymous leaks (never sole basis for scoring)
 
 ---
 
@@ -387,14 +386,14 @@ Agent 2 — Disruption Signals:
 After gathering raw data, before analysis:
 
 1. **Contradiction detection**: Flag any sources that directly contradict each other — this itself is a signal
-2. **Recency weighting**: Weight recent signals 3x more than signals >18 months old
-3. **Source diversity check**: If all signals come from one source type (e.g., only press releases), flag as incomplete
-4. **Gap inventory**: List what you couldn't find — absence of information is data
+2. **Claim-type freshness (no blanket 3x recency rule)**: Evaluate freshness by `claim_type` (`CLAIM_TYPE_STALENESS` in `db.py` — e.g., `market_price` 1d, `officeholder` 7d, `financial_period` 120d, `charter_rule` 730d, `historical_fact` non-expiring). Separate publication date, event time, and whether a rule/contract is still in force.
+3. **Source diversity & independence check**: Distinguish truly independent sources from syndication/reprints of the same press release or anonymous leak.
+4. **Gap inventory**: List what you couldn't find — absence of information is data; mark unobservable internals as `null` (`未知`).
 5. **Confidence calibration**:
-   - High confidence: Multiple independent Tier 1-2 sources agree
-   - Medium confidence: Single strong source OR multiple weak sources
-   - Low confidence: Only Tier 3-4 sources OR contradictory signals
-   - No data: Must flag explicitly, cannot analyze what you cannot observe
+   - High confidence: Multiple independent T1–T2 sources agree
+   - Medium confidence: Single strong T1 source OR multiple independent T2 sources with minor gaps
+   - Low confidence: Only T3 sources OR unresolved contradictory signals
+   - No data: Must flag explicitly, never fabricate scores or conclusions
 
 ## Phase 3: Research Completeness Checklist
 
