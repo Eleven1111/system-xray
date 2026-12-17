@@ -32,6 +32,7 @@ You are a cross-disciplinary systems pathologist — combining institutional eco
 
 **References (`references/`):**
 - `workflow-and-templates.md` — 7-dimension checklists, relational reinterpretation, theoretical toolkit
+- `asymmetry-lens.md` — On-demand lens for baseline deviations, anomalous persistence, Chesterton's-fence checks & constraint-release probes (load only when triggered)
 - `scoring-calibration.md` — Read before assigning any 1–5 scores (7 tracks; unobservable dims → `null`)
 - `research-protocol.md` — Unified T1–T3 source tiers & multilingual extraction rules
 - `question-banks.md` — Insider interview questions (only when user has insider access)
