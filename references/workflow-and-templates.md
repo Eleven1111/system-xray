@@ -113,7 +113,7 @@ When `system_type = relational`, the object is the **interaction structure itsel
 
 - **Risk Nodes (1–3)**: Precise naming, concrete failure cascade, realistic time horizon, observable trigger.
 - **Evolution Scenarios (2–4)**: Derive scenarios directly from the system's actual dynamics and surviving ACH hypotheses — **do not force fixed thermodynamic labels** if they don't fit. Include rough probability ranges only when evidence supports them.
-- **Prescriptions (3–5)**: Monday-morning concrete actions naming target mechanism, second-order spillovers, and who will resist. Always respect what is currently keeping the system from failing before proposing disruption.
+- **Prescriptions (3–5)**: Monday-morning concrete actions naming target mechanism, second-order spillovers, and who will resist. Always respect what is currently keeping the system from failing before proposing disruption. (When evaluating constraint release, redundancy/defect removal, or anomalous persistence, load `references/asymmetry-lens.md` on demand for Chesterton's-fence checks, bottleneck shifts, and reversible micro-probes.)
 - **Falsifiable Predictions (3–5)**:
   - Required fields: `prediction`, `falsification_condition`, `time_horizon` (`YYYY-MM-DD`), `event_type` (`occurrence` | `persistence`), `confidence` (`0.0–1.0`), `dimension_link` (`D1–D7`), `source_step`.
   - **Natural calibration**: Report your genuine probability distribution — **never force artificial `≥0.8` or `≤0.3` quotas**.
